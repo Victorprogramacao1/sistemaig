@@ -76,10 +76,7 @@ struct LiveRoom {
         guard time > elapsed else { return }
         elapsed = time
         highest = max(highest,page.liveCount(time))
-        let lines = page.messages
-        if showChat,time >= 4,time % 2 == 0,!lines.isEmpty {
-            chat.add(lines[((time-4)/2) % lines.count])
-        }
+        if showChat { chat.appendEvents(at:time,page:page) }
     }
 }
 
@@ -104,20 +101,13 @@ struct Live:View {
             let s = box.size.width/709
             if finished { summary }
             else {
-                VStack(spacing:0) {
-                    stage(s).frame(maxWidth:.infinity,maxHeight:.infinity)
-                    if countdown > 0 {
-                        Button("Cancelar") { dismiss() }
-                            .font(.system(size:24*s,weight:.semibold)).foregroundStyle(.black)
-                            .frame(width:165*s,height:71*s)
-                            .background(.white,in:RoundedRectangle(cornerRadius:21*s))
-                            .frame(height:123*s)
-                    } else { footer(s) }
-                }
+                stage(s,top:box.safeAreaInsets.top,bottom:box.safeAreaInsets.bottom)
+                    .ignoresSafeArea(.container,edges:.vertical)
             }
         }.background(dark.ignoresSafeArea()).foregroundStyle(.white)
             .preferredColorScheme(.dark).buttonStyle(.plain)
             .task { await begin() }
+            .onChange(of:page.pinText,initial:true) { _,_ in room.chat.setPin(page:page) }
             .task(id:room.notice) {
                 guard !room.notice.isEmpty else { return }
                 do { try await Task.sleep(for:.seconds(2)) } catch { return }
@@ -157,6 +147,7 @@ struct Live:View {
                 if phase == .active { countdown -= 1 }
             }
             room.highest = page.start
+            room.chat.appendEvents(at:0,page:page)
             let start = Date()
             while !finished && !Task.isCancelled {
                 try await Task.sleep(for:.seconds(1))
@@ -168,7 +159,7 @@ struct Live:View {
         composing = false
         room.panel = panel
     }
-    func stage(_ s:CGFloat) -> some View {
+    func stage(_ s:CGFloat,top:CGFloat,bottom:CGFloat) -> some View {
         GeometryReader { box in
             ZStack {
                 VStack(spacing:1) {
@@ -186,15 +177,26 @@ struct Live:View {
                 if countdown > 0 {
                     dark.opacity(0.68)
                     if allowed != nil {
-                        CountdownSquare(value:countdown,s:s).offset(y:box.size.height*0.032)
+                        CountdownSquare(value:countdown,s:s)
                     } else { ProgressView().tint(.white) }
+                    VStack {
+                        Spacer()
+                        Button("Cancelar") { dismiss() }
+                            .font(.system(size:24*s,weight:.semibold)).foregroundStyle(.black)
+                            .frame(width:165*s,height:71*s)
+                            .background(.white,in:RoundedRectangle(cornerRadius:21*s))
+                            .padding(.bottom,bottom+26*s)
+                    }
                 } else {
                     LinearGradient(colors:[.black.opacity(0.32),.clear,.clear,.black.opacity(0.6)],startPoint:.top,endPoint:.bottom)
                         .contentShape(Rectangle()).onTapGesture { composing = false }
-                    controls(s,box.size.height)
+                    VStack(spacing:0) {
+                        controls(s,max(0,box.size.height-top-bottom-104*s))
+                        footer(s)
+                    }.padding(.top,top).padding(.bottom,bottom)
                 }
             }.frame(width:box.size.width,height:box.size.height)
-                .clipShape(RoundedRectangle(cornerRadius:(countdown > 0 ? 34 : 12)*s,style:.continuous))
+                .clipped()
         }
     }
     func video(_ s:CGFloat) -> some View {

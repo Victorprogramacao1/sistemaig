@@ -1,4 +1,4 @@
-# Social Sim 1.7 · iOS 17+
+# Social Sim 1.8 · iOS 17+
 
 Simulação local com dados fictícios. A câmera fornece uma prévia no aparelho. O aplicativo não publica em redes sociais.
 
@@ -24,4 +24,6 @@ A contagem de três segundos pode ser cancelada. A Live abre na câmera traseira
 A coluna da direita oferece foto da galeria, microfone visual, câmera, troca de lente, reações, filtros, link e cartão de produto. Toque novamente no ícone da foto para voltar à câmera. A barra inferior oferece comentários, tela dividida com avatar, convites locais, perguntas e compartilhamento de texto pelo sistema. O aviso inicial e os convites são simulados. O app não capta áudio, não grava a câmera e não envia uma transmissão.
 
 ### Visualização padrão
-A Live inicia com a câmera em tela cheia, o contador ao lado do selo e a barra de comentários com compartilhamento e coração. As entradas mostram perfis da lista local. Toque nos três pontos e ative Controles do apresentador para acessar as ferramentas laterais, os convites e as perguntas. O modo escolhido fica salvo.
+A Live inicia com a câmera em tela cheia, o contador ao lado do selo e a barra de comentários com vídeo, perguntas, compartilhamento e coração. As entradas mostram perfis da lista local. Toque nos três pontos e ative Controles do apresentador para acessar as ferramentas laterais. O modo escolhido fica salvo.
+
+O chat sobe automaticamente, com até 50 linhas no histórico da sessão. Arraste para ler mensagens antigas e toque na seta para retomar. Segure um comentário para fixá-lo acima do campo. No menu de três pontos, edite a mensagem inicial fixada e o intervalo entre comentários de 1 a 10 segundos. Apague o texto fixado para abrir sem ele. Os avatares da simulação usam as fotos locais do primeiro Story ativo. Os convites ficam no menu de três pontos.

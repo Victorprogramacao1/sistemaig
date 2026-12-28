@@ -3,40 +3,37 @@ import PhotosUI
 
 extension Live {
     func controls(_ s:CGFloat,_ height:CGFloat) -> some View {
-        let joined = room.notice.isEmpty && !composing ? page.arrival(at:room.elapsed) : nil
-        return VStack(spacing:0) {
+        VStack(spacing:0) {
             header(s)
             ZStack(alignment:.topTrailing) {
                 VStack(alignment:.leading,spacing:10*s) {
                     Spacer(minLength:0)
-                    if room.elapsed >= 4 || room.chat.sent > 0 {
-                        cards(s)
-                        if room.showChat { comments(s,height) }
-                    }
-                    if let guest = joined {
-                        arrivalRow(guest,s)
+                    cards(s)
+                    if room.showChat {
+                        LiveChatList(chat:$room.chat,avatar:page.avatar,showArrivals:page.hideArrivals != true && !page.studio,
+                                     s:s,compact:composing || height < 820*s)
+                            .frame(height:min((composing ? 165 : 375)*s,max(0,height*0.44)))
+                        if let pinned = room.chat.pinned {
+                            LiveChatLine(row:pinned,hostPhoto:page.avatar,s:s,pinned:true,
+                                         badge:pinned.host && (page.badge ?? page.hasCollection ?? false))
+                                .padding(.leading,10*s).padding(.trailing,10*s)
+                                .contextMenu {
+                                    Button("Desafixar comentário") { room.chat.pinned = nil }
+                                }
+                        }
                     }
                     if !room.notice.isEmpty {
                         notice(room.notice,s)
                     } else if page.studio && room.elapsed < 4 && room.chat.sent == 0 {
                         notice("Estamos avisando seus seguidores que você começou uma live.",s)
                     }
-                }.padding(.horizontal,17*s).padding(.bottom,14*s)
+                }.padding(.horizontal,17*s).padding(.bottom,13*s)
                     .frame(maxWidth:.infinity,alignment:.leading)
                 if page.studio && !composing {
                     tools(s,min(81*s,max(34,(height-188*s)/8)))
                 }
             }
         }
-    }
-    func arrivalRow(_ guest:Spectator,_ s:CGFloat) -> some View {
-        HStack(spacing:14*s) {
-            Photo(key:guest.avatar,person:true).frame(width:54*s,height:54*s).clipShape(Circle())
-            Text(guest.handle+" entrou").font(.system(size:23*s,weight:.semibold))
-                .lineLimit(1).minimumScaleFactor(0.68)
-            Spacer(minLength:0)
-        }.padding(.leading,10*s).shadow(color:.black.opacity(0.5),radius:2)
-            .transition(.move(edge:.bottom).combined(with:.opacity))
     }
     func header(_ s:CGFloat) -> some View {
         HStack(spacing:0) {
@@ -131,9 +128,6 @@ extension Live {
         if let url = room.url {
             card("link",url.host ?? room.link,s) { show(.link) }
         }
-        if let pinned = room.chat.pinned {
-            card("pin.fill",pinned.user+"  "+pinned.text,s) { room.chat.pinned = nil }
-        }
     }
     func card(_ symbol:String,_ title:String,_ s:CGFloat,_ action:@escaping ()->Void) -> some View {
         Button(action:action) {
@@ -142,34 +136,6 @@ extension Live {
                 .padding(.horizontal,18*s).padding(.vertical,11*s)
                 .background(.black.opacity(0.56),in:RoundedRectangle(cornerRadius:14*s))
         }.padding(.trailing,90*s)
-    }
-    func comments(_ s:CGFloat,_ height:CGFloat) -> some View {
-        let count = composing || height < 850*s ? 2 : 4
-        return VStack(alignment:.leading,spacing:12*s) {
-            ForEach(Array(room.chat.rows.suffix(count))) { row in
-                HStack(spacing:12*s) {
-                    Group {
-                        if row.host { Photo(key:page.avatar,person:true) }
-                        else {
-                            Circle().fill(Color(white:0.25)).overlay {
-                                Text(String(row.user.prefix(1)).uppercased()).font(.system(size:19*s,weight:.semibold))
-                            }
-                        }
-                    }.frame(width:47*s,height:47*s).clipShape(Circle())
-                    VStack(alignment:.leading,spacing:2*s) {
-                        if !row.user.isEmpty { Text(row.user).font(.system(size:20*s,weight:.semibold)).lineLimit(1) }
-                        Text(row.text).font(.system(size:22*s)).lineLimit(2)
-                    }
-                }.shadow(color:.black.opacity(0.6),radius:2).contextMenu {
-                    Button("Fixar comentário") { room.chat.pinned = row }
-                    Button("Remover",role:.destructive) {
-                        if room.chat.pinned?.id == row.id { room.chat.pinned = nil }
-                        room.chat.rows.removeAll { $0.id == row.id }
-                    }
-                }.transition(.move(edge:.bottom).combined(with:.opacity))
-            }
-        }.padding(.leading,9*s).padding(.trailing,90*s)
-            .animation(.easeOut(duration:0.22),value:room.chat.rows.last?.id)
     }
     func send() {
         guard !input.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty else { return }
@@ -180,9 +146,10 @@ extension Live {
     }
     func footer(_ s:CGFloat) -> some View {
         HStack(spacing:0) {
-            TextField("",text:$input,prompt:Text(page.studio ? "Comentar" : "Adicione um comentário...").foregroundColor(.white))
+            TextField("",text:$input,prompt:Text("Adicione um comentário...").foregroundColor(.white))
                 .font(.system(size:23*s)).focused($composing).submitLabel(.send)
                 .onSubmit { send() }.padding(.horizontal,40*s).frame(height:68*s)
+                .background(.black.opacity(0.08),in:Capsule())
                 .overlay(Capsule().stroke(.white.opacity(0.47),lineWidth:1.5*s).allowsHitTesting(false))
                 .accessibilityLabel("Comentar")
             if composing || !input.isEmpty {
@@ -192,13 +159,20 @@ extension Live {
                 Button { composing = false; input = "" } label: {
                     Image(systemName:"xmark").frame(width:50*s,height:68*s)
                 }.accessibilityLabel("Cancelar comentário")
-            } else if page.studio {
-                tool("video.badge.plus","Adicionar participante",s,77*s) { show(.guests) }
-                tool("person.2.badge.plus","Convidar pessoas",s,77*s) { show(.invite) }
-                tool("questionmark.bubble","Perguntas",s,77*s) { show(.questions) }
-                tool("paperplane","Compartilhar",s,77*s) { show(.share) }
             } else {
-                tool("paperplane","Compartilhar",s,77*s) { show(.share) }.padding(.leading,6*s)
+                bottomIcon("Adicionar participante",s) {
+                    ZStack(alignment:.leading) {
+                        Image(systemName:"video").font(.system(size:35*s,weight:.medium))
+                        Image(systemName:"plus").font(.system(size:17*s,weight:.bold)).offset(x:7*s)
+                    }
+                } action: { show(.guests) }
+                .padding(.leading,12*s)
+                bottomIcon("Perguntas",s) {
+                    Image(systemName:"questionmark.bubble").font(.system(size:34*s,weight:.medium))
+                } action: { show(.questions) }
+                bottomIcon("Compartilhar",s) {
+                    Image(systemName:"paperplane").font(.system(size:35*s,weight:.medium))
+                } action: { show(.share) }
                 Button { room.hearts += 1 } label: {
                     Image(systemName:room.hearts == 0 ? "heart" : "heart.fill")
                         .font(.system(size:36*s,weight:.medium))
@@ -211,8 +185,14 @@ extension Live {
                     }
                 }
             }
-        }.padding(.leading,27*s).padding(.trailing,(page.studio ? 20 : 25)*s)
-            .frame(height:composing ? 92*s : 123*s).background(dark)
+        }.padding(.leading,27*s).padding(.trailing,25*s)
+            .frame(height:composing ? 92*s : 104*s)
+            .shadow(color:.black.opacity(0.32),radius:1)
+    }
+    func bottomIcon<Content:View>(_ label:String,_ s:CGFloat,@ViewBuilder content:()->Content,action:@escaping ()->Void) -> some View {
+        Button(action:action) {
+            content().frame(width:69*s,height:77*s).contentShape(Rectangle())
+        }.accessibilityLabel(label)
     }
 }
 

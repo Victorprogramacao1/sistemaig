@@ -39,6 +39,9 @@ struct LivePanelView:View {
             LabeledContent("Pessoas agora",value:number(count))
             LabeledContent("Corações enviados",value:number(room.hearts))
             LabeledContent("Pico até agora",value:number(max(count,room.highest)))
+            NavigationLink("Convidar pessoas") {
+                Form { inviteList }.navigationTitle("Convidar")
+            }
             Toggle("Mostrar público",isOn:$room.showCount)
             Toggle("Mostrar comentários",isOn:$room.showChat)
             if room.chat.pinned != nil { Button("Desafixar comentário") { room.chat.pinned = nil } }
@@ -46,6 +49,14 @@ struct LivePanelView:View {
             Text("A Live funciona neste aparelho. O microfone é um controle visual. Não há captura de áudio, transmissão nem avisos reais.")
         }
         LiveSettings(page:$page)
+    }
+    var inviteList:some View {
+        let entries = audience
+        return Section {
+            ForEach(entries.indices,id:\.self) { i in
+                person(entries[i],invite:true)
+            }
+        } footer: { Text("Os convites ficam apenas no simulador.") }
     }
     var audience:[Spectator] {
         let stories = page.activeStories
@@ -73,13 +84,13 @@ struct LivePanelView:View {
             Text("Até 100 perfis locais. Os convites ficam aqui. O participante aparece em tela dividida com a foto do perfil.")
         }
     }
-    func person(_ guest:Spectator) -> some View {
+    func person(_ guest:Spectator,invite:Bool = false) -> some View {
         let invited = room.invited.contains(guest.handle)
         return HStack {
             Photo(key:guest.avatar,person:true).frame(width:39,height:39).clipShape(Circle())
             Text(guest.handle).font(.subheadline.weight(.semibold)).lineLimit(1)
             Spacer()
-            if panel == .invite {
+            if panel == .invite || invite {
                 Button(invited ? "Cancelar" : "Convidar") {
                     if invited { room.invited.remove(guest.handle) }
                     else { room.invited.insert(guest.handle) }

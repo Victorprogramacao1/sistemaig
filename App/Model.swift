@@ -50,6 +50,7 @@ struct Page: Codable, Equatable {
     var keys:[String] { items.map(\.image)+[avatar]+stories.flatMap { $0.keys } }
     var liveName:String?, liveBadge:String?, liveFront:Bool?
     var liveStudio:Bool?, hideArrivals:Bool?
+    var livePin:String?, liveInterval:Int?
     var start = 10, peak = 5000, seconds = 60
     var chat = "bia_07   Cheguei ❤️\nleo_12   Manda um salve pra galera!\nju.21   Kkkkkkk 😂\ndani_32   Todo mundo on!\nteo_84   Bora 🔥\nisa_18   Boa demais essa página\ngui_42   Olha quem apareceu 👏"
     var items = [Entry]()
@@ -294,7 +295,11 @@ struct LiveMessage:Identifiable {
     let user:String
     let text:String
     let host:Bool
-    init(_ line:String,author:String? = nil) {
+    let avatar:String
+    let joined:Bool
+    init(_ line:String,author:String? = nil,avatar:String = "",joined:Bool = false) {
+        self.avatar = avatar
+        self.joined = joined
         host = author != nil
         let parts = line.split(maxSplits:1,whereSeparator:{ $0.isWhitespace })
         user = author ?? (parts.count == 2 ? String(parts[0]) : "")
@@ -306,12 +311,12 @@ struct LiveChat {
     var rows:[LiveMessage] = []
     var pinned:LiveMessage?
     var sent = 0
-    mutating func add(_ line:String,author:String? = nil) {
+    mutating func add(_ line:String,author:String? = nil,avatar:String = "",joined:Bool = false) {
         let clean = line.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !clean.isEmpty else { return }
-        rows.append(LiveMessage(clean,author:author))
+        rows.append(LiveMessage(clean,author:author,avatar:avatar,joined:joined))
         if rows.count > 50 { rows.removeFirst(rows.count-50) }
-        sent += 1
+        if !joined { sent += 1 }
     }
 }
 
@@ -326,5 +331,43 @@ extension Page {
         let size = min(current,100)
         let index = (min(2,size-1)+window) % size
         return source.person(index)
+    }
+}
+
+extension Page {
+    var pinText:String {
+        get { livePin ?? "O que vocês querem ver na Live de hoje?" }
+        set { livePin = newValue }
+    }
+    var chatInterval:Int {
+        get { min(10,max(1,liveInterval ?? 2)) }
+        set { liveInterval = min(10,max(1,newValue)) }
+    }
+    func chatAvatar(_ user:String) -> String {
+        guard let story = activeStories.first,!user.isEmpty else { return "" }
+        if let exact = story.people.values.first(where:{ $0.handle == user }) {
+            return exact.avatar
+        }
+        let photos = story.people.keys.sorted().compactMap { story.people[$0]?.avatar }.filter { !$0.isEmpty }
+        guard !photos.isEmpty else { return "" }
+        let index = user.utf8.reduce(0) { ($0*31 + Int($1)) % photos.count }
+        return photos[index]
+    }
+}
+
+extension LiveChat {
+    mutating func setPin(page:Page) {
+        let text = page.pinText.trimmingCharacters(in:.whitespacesAndNewlines)
+        pinned = text.isEmpty ? nil : LiveMessage(text,author:page.username,avatar:page.avatar)
+    }
+    mutating func appendEvents(at time:Int,page:Page) {
+        if time % 10 == 0,let guest = page.arrival(at:time) {
+            add(guest.handle+" entrou",avatar:guest.avatar,joined:true)
+        }
+        let lines = page.messages
+        guard time > 0,time % page.chatInterval == 0,!lines.isEmpty else { return }
+        let line = lines[(time/page.chatInterval-1) % lines.count]
+        let user = LiveMessage(line).user
+        add(line,avatar:page.chatAvatar(user))
     }
 }

@@ -208,6 +208,8 @@ struct LiveSettings:View {
             CountField("Pico de pessoas",$page.peak)
             CountField("Segundos até o pico",$page.seconds)
             if page.peak < page.start || page.seconds == 0 { Text("A live usará pelo menos o público inicial e um segundo de duração até o pico.").foregroundStyle(.orange) }
+            Line("Comentário fixado • apague para ocultar",$page.pinText)
+            Stepper("Intervalo do chat • \(page.chatInterval) s",value:$page.chatInterval,in:1...10)
             Line("Comentários • um por linha. Apague todos para ocultar.",$page.chat)
         }
     }

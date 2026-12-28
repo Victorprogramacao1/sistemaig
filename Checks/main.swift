@@ -165,3 +165,31 @@ let settingsData = try JSONEncoder().encode(watching)
 let settingsPage = try JSONDecoder().decode(Page.self,from:settingsData)
 precondition(settingsPage == watching && settingsPage.studio)
 print("Live preferences tests passed")
+
+var streamPage = Page()
+streamPage.handle = "local"
+streamPage.avatar = "host.jpg"
+streamPage.chat = "visitante  Oi!\nperfil  Pergunta?"
+streamPage.stories = [source]
+streamPage.pinText = "Mensagem fixa"
+streamPage.chatInterval = 2
+var streamChat = LiveChat()
+streamChat.setPin(page:streamPage)
+for t in 0...4 { streamChat.appendEvents(at:t,page:streamPage) }
+precondition(streamChat.rows.count == 3 && streamChat.sent == 2)
+precondition(streamChat.rows.first?.joined == true)
+precondition(streamChat.rows[1].avatar == "photo.jpg" && streamChat.rows[1].text == "Oi!")
+precondition(streamChat.pinned?.user == "local" && streamChat.pinned?.text == "Mensagem fixa")
+streamPage.chatInterval = 0
+precondition(streamPage.chatInterval == 1)
+for t in 5...105 { streamChat.appendEvents(at:t,page:streamPage) }
+precondition(streamChat.rows.count == 50 && streamChat.pinned?.text == "Mensagem fixa")
+streamPage.pinText = " "
+streamChat.setPin(page:streamPage)
+precondition(streamChat.pinned == nil)
+streamPage.chatInterval = 20
+precondition(streamPage.chatInterval == 10)
+let streamData = try JSONEncoder().encode(streamPage)
+let updatedStream = try JSONDecoder().decode(Page.self,from:streamData)
+precondition(updatedStream == streamPage)
+print("Scrolling live chat model tests passed")
