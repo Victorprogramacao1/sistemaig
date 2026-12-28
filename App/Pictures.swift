@@ -39,6 +39,8 @@ enum Media {
     })
     static func load(_ key:String,small:Bool = false) -> UIImage? {
         guard !key.isEmpty else { return nil }
+        if key.hasPrefix("portrait:"),let i = Int(key.dropFirst(9)),ActivityAssets.portraits.indices.contains(i) { return ActivityAssets.portraits[i] }
+        if key.hasPrefix("cover:"),let i = Int(key.dropFirst(6)),ActivityAssets.covers.indices.contains(i) { return ActivityAssets.covers[i] }
         if key.hasPrefix("sample:"),let i = Int(key.dropFirst(7)),samples.indices.contains(i) { return samples[i] }
         if key.hasPrefix("story:"),let i = Int(key.dropFirst(6)),stories.indices.contains(i) { return stories[i] }
         if key.hasPrefix("viewer:"),let i = Int(key.dropFirst(7)),faces.indices.contains(i) { return faces[i] }

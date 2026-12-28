@@ -300,3 +300,26 @@ for width:CGFloat in [375,390,430] {
 }
 print("Story badge width tests passed")
 #endif
+
+var reportSample = Story()
+reportSample.reach = 3080
+reportSample.views = 3484
+precondition(reportSample.thumbnailCount == "3.080" && Story.insightNumber(reportSample.views) == "3,484")
+precondition(reportSample.reshareCount == 0)
+reportSample.reshareCount = 3
+let guestPool = [Spectator(handle:"exemplo",avatar:"portrait:0",ring:true)]
+precondition(reportSample.person(0,defaults:guestPool) == guestPool[0])
+precondition(reportSample.person(5000,defaults:guestPool).avatar == "portrait:0")
+reportSample.people["0"] = Spectator(handle:"editado",avatar:"personal.jpg")
+precondition(reportSample.person(0,defaults:guestPool).avatar == "personal.jpg")
+var samplePage = Page()
+let original = Story()
+samplePage.stories = [original]
+samplePage.addReferenceStories([reportSample])
+samplePage.stories[0].note = "Comentário salvo"
+samplePage.addReferenceStories([reportSample])
+precondition(samplePage.stories.count == 2 && samplePage.stories.last == original)
+let sampleEncoded = try JSONEncoder().encode(samplePage)
+let sampleReloaded = try JSONDecoder().decode(Page.self,from:sampleEncoded)
+precondition(sampleReloaded.stories.first?.reshareCount == 3 && sampleReloaded.stories.first?.note == "Comentário salvo")
+print("Story reference, number formats, reshares and photo fallback tests passed")

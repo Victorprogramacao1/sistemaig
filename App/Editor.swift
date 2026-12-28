@@ -74,7 +74,11 @@ struct Editor: View {
                             ForEach(Panel.allCases) { item in Button(item.rawValue) { panel = item } }
                         }
                         Button("Restaurar perfil inicial",role:.destructive) { confirm = true }
-                    } footer: { Text("As alterações ficam salvas automaticamente neste aparelho.") }
+                    } footer: {
+                        let version = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String ?? ""
+                        let build = Bundle.main.object(forInfoDictionaryKey:"CFBundleVersion") as? String ?? ""
+                        Text("As alterações ficam salvas automaticamente neste aparelho.\nSocial Sim \(version) · Build \(build)")
+                    }
                 }.id(panel).scrollDismissesKeyboard(.interactively)
             }
             .navigationTitle("Editar página").navigationBarTitleDisplayMode(.inline)

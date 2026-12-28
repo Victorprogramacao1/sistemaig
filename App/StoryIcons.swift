@@ -1,7 +1,7 @@
 import SwiftUI
 
 // All coordinates use a 24-point square. Keep the same proportions at both sizes.
-enum StorySymbol:Shape {
+enum StorySymbol:Int,Shape {
     case audience, chart, camera, close, trash, highlight, trend, plane
     func path(in rect:CGRect) -> Path {
         var p = Path()
@@ -62,16 +62,23 @@ enum StorySymbol:Shape {
         }
         return p.applying(CGAffineTransform(scaleX:rect.width/24,y:rect.height/24))
     }
-    func icon(_ size:CGFloat,stroke:CGFloat = 2) -> some View {
-        self.stroke(style:StrokeStyle(lineWidth:size*stroke/24,lineCap:.round,lineJoin:.round))
+    @ViewBuilder func icon(_ size:CGFloat,stroke:CGFloat = 2) -> some View {
+        if rawValue <= 5 && stroke >= 1.5 && ActivityAssets.glyph(rawValue) != nil {
+            ActivityGlyph(index:rawValue,size:size)
+        } else {
+            self.stroke(style:StrokeStyle(lineWidth:size*stroke/24,lineCap:.round,lineJoin:.round))
             .frame(width:size,height:size)
+        }
     }
 }
 
 struct StoryGear:View {
     let s:CGFloat
     var body:some View {
-        ZStack {
+        if ActivityAssets.glyph(6) != nil {
+            ActivityGlyph(index:6,size:24*s)
+        } else {
+            ZStack {
             Circle().strokeBorder(lineWidth:2.5*s).frame(width:20*s,height:20*s)
             ForEach(0..<4,id:\.self) { i in
                 VStack(spacing:14*s) {
@@ -79,7 +86,8 @@ struct StoryGear:View {
                     RoundedRectangle(cornerRadius:1.4*s).frame(width:4.3*s,height:4*s)
                 }.rotationEffect(.degrees(Double(i)*45))
             }
-        }.frame(width:24*s,height:24*s)
+            }.frame(width:24*s,height:24*s)
+        }
     }
 }
 

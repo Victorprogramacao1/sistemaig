@@ -4,6 +4,8 @@ struct Template: Decodable {
     let handle, name, bio, note: String
     let posts, followers, following, views: Int
     var collection:[Story]?
+    var referenceStories:[Story]?
+    var audiencePhotos:[Spectator]?
     var previousNote:String?
     var liveName:String?
     var previousViews:[Int]?
@@ -158,6 +160,14 @@ struct Story:Codable,Identifiable,Equatable {
     var archived:Bool?, movie:String?, age:String?, mention:String?, note:String?
     var growth:Int?, seconds:Int?
     var commentAge:String?
+    var reshares:Int?
+    var reshareCount:Int {
+        get { max(0,reshares ?? 0) }
+        set { reshares = max(0,newValue) }
+    }
+    static func insightNumber(_ n:Int) -> String {
+        n.formatted(.number.locale(Locale(identifier:"en_US")))
+    }
     var commentLines:[String] {
         (note ?? "").components(separatedBy:.newlines)
             .map { $0.trimmingCharacters(in:.whitespaces) }.filter { !$0.isEmpty }
@@ -181,11 +191,16 @@ struct Story:Codable,Identifiable,Equatable {
     var people = [String:Spectator]()
     var keys:[String] { [image,movie ?? ""]+people.values.map(\.avatar) }
     func person(_ i:Int) -> Spectator {
+        person(i,defaults:Template.embedded?.audiencePhotos ?? [])
+    }
+    func person(_ i:Int,defaults:[Spectator]) -> Spectator {
         if let custom = people[String(i)] { return custom }
+        if defaults.indices.contains(i) { return defaults[i] }
         let names = ["bia","leo","mari","isa","rafa","lu","pedro","ana","joao","ju","bruno","vivi","lara","carol","cris","enzo","arthur","nina","duda","igor","ali","rosa","alice","caio"]
         let tags = ["pb","oliveira","santos","rocha","lima","costa","silva","cz","ferreira","araujo","alves"]
         let token = names[i%names.count]+"_"+tags[(i/3)%tags.count]+String(i+1)
-        return Spectator(handle:token,ring:i%3 != 0)
+        let photo = defaults.isEmpty ? "" : defaults[i % defaults.count].avatar
+        return Spectator(handle:token,avatar:photo,ring:i%3 != 0)
     }
     mutating func remove(_ i:Int) {
         guard i >= 0 && i < reach else { return }
@@ -223,6 +238,10 @@ struct StoryStats: Codable,Equatable {
     }
 }
 extension Page {
+    mutating func addReferenceStories(_ examples:[Story]) {
+        let existing = Set(stories.map(\.id))
+        stories.insert(contentsOf:examples.filter { !existing.contains($0.id) },at:0)
+    }
     var activeStories:[Story] { stories.filter { $0.archived != true } }
     mutating func installCollection(_ seed:Template) {
         guard hasCollection != true,let collection = seed.collection,!collection.isEmpty else { return }

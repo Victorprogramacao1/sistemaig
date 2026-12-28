@@ -12,6 +12,12 @@ struct StoryList:View {
             Button { let item = Story(); p.stories.append(item); target = item } label: {
                 Label("Novo Story",systemImage:"plus.circle.fill")
             }
+            if let examples = Template.embedded?.referenceStories,
+               examples.contains(where:{ sample in !p.stories.contains(where:{ $0.id == sample.id }) }) {
+                Button { p.addReferenceStories(examples) } label: {
+                    Label("Adicionar sequência das imagens",systemImage:"rectangle.stack.badge.plus")
+                }
+            }
             ForEach(p.stories) { story in
                 Button { target = story } label: {
                     HStack {
@@ -139,6 +145,8 @@ struct StoryForm:View {
                     CountField("Curtidas",$story.likes)
                     CountField("Respostas",$story.replies)
                     CountField("Compartilhamentos",$story.shared)
+                    CountField("Recompartilhamentos",$story.reshareCount)
+                    Text("A linha de recompartilhamentos fica oculta quando o total é zero.").font(.caption)
                 }
                 Section("Toques em figurinhas") {
                     Line("Figurinha",$story.metrics.sticker)

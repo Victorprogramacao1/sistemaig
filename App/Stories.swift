@@ -20,8 +20,8 @@ struct StoryHub:View {
     @State private var atTop = true
     @State private var opening = false
     @GestureState private var slide:CGFloat = 0
-    let blue = Color(red:0.24,green:0.29,blue:1)
-    let background = Color(red:0.937,green:0.945,blue:0.957)
+    let blue = Color(red:65/255,green:80/255,blue:246/255)
+    let background = Color(red:240/255,green:242/255,blue:245/255)
     var list:[Story] { p.activeStories }
     var position:Int { list.firstIndex { $0.id == selected } ?? 0 }
     var index:Int? {
@@ -165,7 +165,7 @@ struct StoryHub:View {
                 .simultaneousGesture(DragGesture(minimumDistance:18).onEnded { drag in
                     if atTop && drag.translation.height > 110 && drag.startLocation.y < 130 { show(false) }
                 })
-        }.foregroundStyle(Color(red:0.04,green:0.055,blue:0.07))
+        }.foregroundStyle(Color(red:12/255,green:15/255,blue:20/255))
             .background(Color.white)
             .task(id:story.id) {
                 limit = 100
@@ -227,7 +227,7 @@ struct StoryHub:View {
                 })
     }
     func bar(_ i:Int,_ s:CGFloat) -> some View {
-        let ink = Color(red:0.045,green:0.06,blue:0.07)
+        let ink = Color(red:12/255,green:15/255,blue:20/255)
         return HStack(spacing:0) {
             Button { audience = false } label: {
                 StorySymbol.chart.icon(24*s).frame(height:48*s)
@@ -247,7 +247,11 @@ struct StoryHub:View {
             Spacer(minLength:0)
             Button { p.stories[i].featured.toggle() } label: {
                 StorySymbol.highlight.icon(24*s)
-                    .overlay { Image(systemName:"star.fill").font(.system(size:8*s)).offset(y:-2*s) }
+                    .overlay {
+                        if ActivityAssets.glyph(5) == nil {
+                            Image(systemName:"star.fill").font(.system(size:8*s)).offset(y:-2*s)
+                        }
+                    }
                     .foregroundStyle(p.stories[i].featured ? Color.orange : ink)
                     .frame(width:40*s,height:48*s).contentShape(Rectangle())
             }.accessibilityLabel("Destaque")
@@ -282,6 +286,17 @@ struct StoryHub:View {
                     Spacer()
                     Image(systemName:"chevron.right").font(.system(size:13*s,weight:.medium)).foregroundStyle(.secondary)
                 }.frame(height:72*s)
+            }
+            if story.reshareCount > 0 {
+                Button { modal = .edit } label: {
+                    HStack {
+                        Text("Recompartilhamentos")
+                        Spacer()
+                        Text(number(story.reshareCount))
+                    }.font(.system(size:14*s)).padding(.leading,-4*s)
+                        .frame(height:41*s).contentShape(Rectangle())
+                        .overlay(alignment:.bottom) { Divider().opacity(0.35).padding(.horizontal,-16*s) }
+                }
             }
             if let first = story.commentLines.first {
                 Button { modal = .comments } label: {
@@ -341,8 +356,8 @@ struct Thumb:View {
                     StorySymbol.audience.icon(12*s,stroke:2.15)
                     Text(title).font(Font(font)).lineLimit(1).fixedSize()
                         .scaleEffect(x:layout.horizontalScale,y:1)
-                        .frame(width:layout.width)
-                }.fixedSize().foregroundStyle(.white).frame(height:18*s).padding(.bottom,0.5*s)
+                        .frame(width:layout.width).offset(y:0.5*s)
+                }.fixedSize().foregroundStyle(.white).frame(height:18*s)
                     .frame(width:(active ? 72 : 56)*s,height:30*s,alignment:.bottom)
                     .background(LinearGradient(colors:[.clear,.black.opacity(0.29)],startPoint:.top,endPoint:.bottom))
                     .accessibilityElement(children:.ignore).accessibilityLabel(number(story.reach)+" pessoas")
@@ -363,13 +378,13 @@ struct GuestRow:View {
                     Photo(key:person.avatar,person:true).frame(width:44*s,height:44*s).clipShape(Circle())
                         .overlay {
                             if person.ring {
-                                Circle().stroke(LinearGradient(colors:[.purple,.pink,.orange,.yellow],startPoint:.topTrailing,endPoint:.bottomLeading),lineWidth:2*s).padding(-3*s)
+                                Circle().stroke(AngularGradient(colors:[Color(red:1,green:0,blue:0.33),.orange,.yellow,.orange,.red,Color(red:1,green:0,blue:0.5),Color(red:1,green:0,blue:0.33)],center:.center),lineWidth:1.65*s).padding(-3*s)
                             }
                         }.overlay(alignment:.bottomTrailing) {
                             if person.liked {
                                 Image(systemName:"heart.fill").font(.system(size:10*s)).foregroundStyle(.white)
-                                    .frame(width:18*s,height:18*s).background(.red,in:Circle())
-                                    .overlay(Circle().stroke(.white,lineWidth:2*s)).offset(x:2*s,y:2*s)
+                                    .frame(width:18*s,height:18*s).background(Color(red:1,green:0,blue:0.23),in:Circle())
+                                    .overlay(Circle().stroke(.white,lineWidth:1.7*s).padding(-0.85*s)).offset(x:2*s,y:2*s)
                             } else if person.online == true {
                                 Circle().fill(.green).frame(width:12*s,height:12*s).overlay(Circle().stroke(.white,lineWidth:1.5*s))
                             }

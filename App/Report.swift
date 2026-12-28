@@ -6,12 +6,12 @@ struct Report:View {
     let edit:()->Void
     let s:CGFloat
     @State private var segment = 0
-    let pink = Color(red:0.765,green:0.145,blue:0.737)
+    let pink = Color(red:193/255,green:40/255,blue:191/255)
     let purple = Color(red:0.30,green:0.03,blue:0.85)
     var stats:StoryStats { story.metrics }
     var body:some View {
         VStack(alignment:.leading,spacing:0) {
-            heading("Visão geral").padding(.top,5*s).padding(.bottom,12*s)
+            heading("Visão geral").padding(.top,13*s).padding(.bottom,12*s)
             line("Visualizações",story.views)
             line("Interações",story.interactions)
             line("Atividade do perfil",story.activity)
@@ -88,15 +88,17 @@ struct Report:View {
         Button(action:edit) {
             ZStack {
                 Circle().stroke(Color(white:0.94),lineWidth:12*s)
-                arc(0,value/100,pink)
-                arc(value/100,1,purple)
-                VStack(spacing:4*s) {
-                    Text(label).font(.system(size:12*s))
-                    Text(number(count)).font(.system(size:40*s,weight:.semibold))
-                        .lineLimit(1).minimumScaleFactor(0.4).padding(.horizontal,28*s)
+                if value > 99 && value <= 100 {
+                    Circle().stroke(pink,lineWidth:12*s)
+                } else {
+                    arc(0,value/100,pink)
+                    arc(value/100,1,purple)
                 }
+                Text(label).font(.system(size:12*s)).offset(y:-35*s)
+                Text(Story.insightNumber(count)).font(.system(size:40*s,weight:.medium))
+                    .foregroundStyle(.black).lineLimit(1).minimumScaleFactor(0.4).padding(.horizontal,28*s)
             }.frame(width:240*s,height:240*s).frame(maxWidth:.infinity)
-                .padding(.top,48*s).padding(.bottom,48*s)
+                .padding(.top,45*s).padding(.bottom,48*s)
         }
         legend("Seguidores",value,pink)
         legend("Não seguidores",100-value,purple)
@@ -112,21 +114,25 @@ struct Report:View {
             Button(action:info) {
                 HStack(spacing:8*s) {
                     Text(name)
-                    Image(systemName:"info.circle").font(.system(size:15*s,weight:.semibold))
+                    if ActivityAssets.glyph(7) != nil {
+                        ActivityGlyph(index:7,size:16*s)
+                    } else {
+                        Image(systemName:"info.circle").font(.system(size:15*s,weight:.semibold))
+                    }
                 }
             }
             Spacer()
-            if let count { Button(number(count),action:edit) }
+            if let count { Button(Story.insightNumber(count),action:edit) }
         }.font(.system(size:20*s,weight:.bold)).frame(height:26*s)
     }
     var divider:some View {
-        Color(red:0.93,green:0.935,blue:0.945).frame(height:6*s)
-            .padding(.horizontal,-16*s).padding(.top,23*s).padding(.bottom,30*s)
+        Color(red:240/255,green:242/255,blue:245/255).frame(height:6*s)
+            .padding(.horizontal,-16*s).padding(.top,25*s).padding(.bottom,29*s)
     }
     var rule:some View { Divider().opacity(0.45).padding(.vertical,15*s) }
     func line(_ name:String,_ count:Int,_ strong:Bool = false) -> some View {
         Button(action:edit) {
-            HStack { Text(name); Spacer(); Text(number(count)) }
+            HStack { Text(name); Spacer(); Text(Story.insightNumber(count)) }
                 .font(.system(size:(strong ? 16 : 14)*s,weight:strong ? .bold : .regular))
                 .frame(height:(strong ? 46 : 39)*s).contentShape(Rectangle())
         }
