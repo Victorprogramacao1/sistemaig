@@ -6,12 +6,12 @@ struct Report:View {
     let edit:()->Void
     let s:CGFloat
     @State private var segment = 0
-    let pink = Color(red:0.79,green:0,blue:0.74)
+    let pink = Color(red:0.765,green:0.145,blue:0.737)
     let purple = Color(red:0.30,green:0.03,blue:0.85)
     var stats:StoryStats { story.metrics }
     var body:some View {
         VStack(alignment:.leading,spacing:0) {
-            heading("Visão geral").padding(.top,13*s).padding(.bottom,12*s)
+            heading("Visão geral").padding(.top,5*s).padding(.bottom,12*s)
             line("Visualizações",story.views)
             line("Interações",story.interactions)
             line("Atividade do perfil",story.activity)
@@ -140,5 +140,25 @@ struct Report:View {
                 Text(percent(value))
             }.font(.system(size:14*s)).frame(height:33*s).contentShape(Rectangle())
         }
+    }
+}
+
+struct PendingInsights:View {
+    let s:CGFloat
+    let edit:()->Void
+    var body:some View {
+        Button(action:edit) {
+            VStack(spacing:0) {
+                StorySymbol.chart.icon(50.4*s,stroke:0.95)
+                    .frame(width:96*s,height:96*s)
+                    .overlay(Circle().strokeBorder(lineWidth:2*s))
+                Text("Insights").font(.system(size:24*s,weight:.semibold))
+                    .frame(height:30*s).padding(.top,16*s)
+                Text("Você verá os insights aqui quando\nestiverem disponíveis.")
+                    .font(.system(size:14*s)).multilineTextAlignment(.center)
+                    .foregroundStyle(Color(red:0.41,green:0.44,blue:0.47))
+                    .fixedSize(horizontal:false,vertical:true).padding(.top,15*s)
+            }.frame(maxWidth:.infinity).contentShape(Rectangle())
+        }.padding(.top,72*s).accessibilityHint("Editar métricas do Story")
     }
 }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum StoryPanel:Identifiable {
-    case edit,guest(Int),message(Int),boost,info,mention,note,share
+    case edit,guest(Int),message(Int),boost,info,mention,note,comments,share
     var id:String { String(describing:self) }
 }
 
@@ -20,7 +20,7 @@ struct StoryHub:View {
     @State private var opening = false
     @GestureState private var slide:CGFloat = 0
     let blue = Color(red:0.24,green:0.29,blue:1)
-    let background = Color(red:0.93,green:0.94,blue:0.955)
+    let background = Color(red:0.937,green:0.945,blue:0.957)
     var list:[Story] { p.activeStories }
     var position:Int { list.firstIndex { $0.id == selected } ?? 0 }
     var index:Int? {
@@ -95,6 +95,20 @@ struct StoryHub:View {
         case .message(let j):
             let guest = Binding<Spectator>(get:{ p.stories[i].person(j) },set:{ p.stories[i].people[String(j)] = $0 })
             quick("@"+guest.wrappedValue.handle,guest.message)
+        case .comments:
+            NavigationStack {
+                let lines = p.stories[i].commentLines
+                List {
+                    ForEach(lines.indices,id:\.self) { j in
+                        comment(p.stories[i],lines[j],1,preview:false)
+                    }
+                    Section("Editar comentários") {
+                        Line("Um comentário por linha",$p.stories[i].note.textValue)
+                        Line("Tempo exibido",$p.stories[i].commentAge.textValue)
+                    }
+                }.navigationTitle("Comentários").navigationBarTitleDisplayMode(.inline)
+                    .toolbar { Button("Concluir") { modal = nil } }
+            }
         case .note: quick("Diga algo…",$p.stories[i].note.textValue)
         case .mention: quick("Mencionar",$p.stories[i].mention.textValue)
         case .boost: boost(i)
@@ -133,14 +147,17 @@ struct StoryHub:View {
             header(s,width)
             bar(i,s)
             ScrollView {
-                Color.clear.frame(height:0).onAppear { atTop = true }
-                    .onGeometryChange(for:Bool.self) { geo in
-                        geo.frame(in:.named("report")).minY >= -1
-                    } action: { top in atTop = top }
-                if audience { people(story,s) }
-                else {
-                    Report(story:story,info:{ modal = .info },edit:{ modal = .edit },s:s)
-                        .redacted(reason:opening ? .placeholder : [])
+                VStack(spacing:0) {
+                    Color.clear.frame(height:0).onAppear { atTop = true }
+                        .onGeometryChange(for:Bool.self) { geo in
+                            geo.frame(in:.named("report")).minY >= -1
+                        } action: { top in atTop = top }
+                    if audience { people(story,s) }
+                    else if !story.hasInsights { PendingInsights(s:s,edit:{ modal = .edit }) }
+                    else {
+                        Report(story:story,info:{ modal = .info },edit:{ modal = .edit },s:s)
+                            .redacted(reason:opening ? .placeholder : [])
+                    }
                 }
             }.coordinateSpace(name:"report")
                 .id(story.id.uuidString+String(audience))
@@ -167,26 +184,24 @@ struct StoryHub:View {
             background.ignoresSafeArea(edges:.top)
             carousel(s,width).padding(.top,35*s)
             HStack {
-                Button { modal = .edit } label: { Image(systemName:"gearshape").frame(width:44,height:44) }
+                Button { modal = .edit } label: { StoryGear(s:s).frame(width:44*s,height:44*s).contentShape(Rectangle()) }
                     .accessibilityLabel("Editar Story")
                 Spacer()
-                Button { show(false) } label: { Image(systemName:"xmark").frame(width:44,height:44) }
+                Button { show(false) } label: { StorySymbol.close.icon(24*s).frame(width:44*s,height:44*s).contentShape(Rectangle()) }
                     .accessibilityLabel("Voltar ao Story")
-            }.font(.system(size:22*s,weight:.medium)).padding(.horizontal,2*s)
+            }.padding(.horizontal,2*s).padding(.top,2*s)
             VStack(spacing:0) {
                 Spacer()
-                Divider()
-            }
-            VStack {
-                Spacer()
-                Rectangle().fill(.white).frame(width:18*s,height:18*s).rotationEffect(.degrees(45)).offset(y:6*s)
-            }.clipped()
+                StoryEdge().fill(.white)
+                    .overlay(StoryEdge().stroke(Color.black.opacity(0.12),lineWidth:0.8*s))
+                    .frame(height:12*s)
+            }.allowsHitTesting(false)
         }.frame(height:181*s)
     }
     func carousel(_ s:CGFloat,_ width:CGFloat) -> some View {
         let items = list
         let center = position
-        return HStack(spacing:5*s) {
+        return HStack(spacing:4*s) {
             ForEach(items) { story in
                 let active = items.indices.contains(center) && items[center].id == story.id
                 Button {
@@ -195,12 +210,12 @@ struct StoryHub:View {
                 } label: { Thumb(story:story,active:active,s:s) }
             }
             Button { add() } label: {
-                Color.black.frame(width:56*s,height:100*s).overlay {
-                    Image(systemName:"camera").font(.title2).foregroundStyle(.white)
-                }.cornerRadius(8)
+                Color.black.frame(width:56*s,height:99.5*s).overlay {
+                    StorySymbol.camera.icon(24*s).foregroundStyle(.white).shadow(color:.white.opacity(0.25),radius:2*s)
+                }.clipShape(RoundedRectangle(cornerRadius:8*s))
             }.accessibilityLabel("Adicionar Story")
         }.fixedSize().frame(width:width,height:128*s,alignment:.leading)
-            .offset(x:width/2-(36+61*CGFloat(center))*s+slide)
+            .offset(x:width/2-(36+60*CGFloat(center))*s+slide)
             .frame(width:width).clipped().contentShape(Rectangle())
             .simultaneousGesture(DragGesture(minimumDistance:12)
                 .updating($slide) { drag,state,_ in state = drag.translation.width }
@@ -211,35 +226,76 @@ struct StoryHub:View {
                 })
     }
     func bar(_ i:Int,_ s:CGFloat) -> some View {
-        HStack(spacing:16*s) {
-            Button { audience = false } label: { Image(systemName:"chart.bar").frame(width:24*s,height:49*s) }
-                .foregroundStyle(audience ? Color.black : blue)
-                .overlay(alignment:.bottom) { if !audience { blue.frame(height:2) } }
-                .accessibilityLabel("Estatísticas")
+        let ink = Color(red:0.045,green:0.06,blue:0.07)
+        return HStack(spacing:0) {
+            Button { audience = false } label: {
+                StorySymbol.chart.icon(24*s).frame(height:48*s)
+                    .overlay(alignment:.bottom) { if !audience { blue.frame(height:2*s) } }
+                    .frame(width:44*s).contentShape(Rectangle())
+            }.foregroundStyle(audience ? ink : blue).accessibilityLabel("Estatísticas")
             Button { audience = true } label: {
-                HStack { Image(systemName:"person.2"); Text(number(p.stories[i].reach)).font(.system(size:14*s,weight:.semibold)) }.frame(height:49*s)
-            }.foregroundStyle(audience ? blue : Color.black)
-                .overlay(alignment:.bottom) { if audience { blue.frame(height:2) } }
-            Spacer()
+                HStack(spacing:8*s) {
+                    StorySymbol.audience.icon(24*s)
+                    Text(number(p.stories[i].reach)).font(.system(size:14*s,weight:.semibold))
+                        .lineLimit(1).minimumScaleFactor(0.85)
+                }.frame(height:48*s).contentShape(Rectangle())
+                    .overlay(alignment:.bottom) { if audience { blue.frame(height:2*s) } }
+                    .padding(.leading,6*s)
+            }.foregroundStyle(audience ? blue : ink)
+                .accessibilityLabel(number(p.stories[i].reach)+" pessoas")
+            Spacer(minLength:0)
             Button { p.stories[i].featured.toggle() } label: {
-                Image(systemName:"diamond").overlay { Image(systemName:"star.fill").font(.system(size:9*s)) }
-                    .foregroundStyle(p.stories[i].featured ? Color.orange : Color.black)
+                StorySymbol.highlight.icon(24*s)
+                    .overlay { Image(systemName:"star.fill").font(.system(size:8*s)).offset(y:-2*s) }
+                    .foregroundStyle(p.stories[i].featured ? Color.orange : ink)
+                    .frame(width:40*s,height:48*s).contentShape(Rectangle())
             }.accessibilityLabel("Destaque")
-            Button { confirm = true } label: { Image(systemName:"trash") }.accessibilityLabel("Excluir Story")
-        }.font(.system(size:21*s,weight:.medium)).padding(.horizontal,16*s).background(.white)
-            .overlay(alignment:.bottom) { Divider() }
+            Button { confirm = true } label: {
+                StorySymbol.trash.icon(24*s).frame(width:40*s,height:48*s).contentShape(Rectangle())
+            }.accessibilityLabel("Excluir Story")
+        }.padding(.horizontal,6*s).frame(height:49*s,alignment:.bottom).background(.white)
+            .overlay(alignment:.bottom) { Divider().opacity(0.45) }
+    }
+    func comment(_ story:Story,_ line:String,_ s:CGFloat,preview:Bool) -> some View {
+        HStack(spacing:15*s) {
+            Photo(key:p.avatar,person:true).frame(width:46*s,height:46*s).clipShape(Circle())
+                .overlay(Circle().strokeBorder(.gray.opacity(0.25),lineWidth:0.7*s).padding(-2*s))
+            VStack(alignment:.leading,spacing:1*s) {
+                HStack(spacing:4*s) {
+                    Text(p.username).fontWeight(.semibold)
+                    Text((story.commentAge ?? "").isEmpty ? "agora" : story.commentAge ?? "")
+                        .foregroundStyle(.secondary)
+                }.font(.system(size:14*s)).lineLimit(1)
+                Text(line).font(.system(size:16*s)).lineLimit(preview ? 1 : nil)
+            }
+            Spacer(minLength:0)
+        }.contentShape(Rectangle())
     }
     func people(_ story:Story,_ s:CGFloat) -> some View {
         LazyVStack(alignment:.leading,spacing:0) {
             Button { modal = .boost } label: {
-                HStack(spacing:13*s) {
-                    Image(systemName:"arrow.up.right").font(.title3.bold()).frame(width:48*s,height:48*s).overlay(Circle().stroke(.gray.opacity(0.28)))
+                HStack(spacing:12*s) {
+                    StorySymbol.trend.icon(24*s,stroke:1.8).frame(width:48*s,height:48*s)
+                        .overlay(Circle().strokeBorder(.gray.opacity(0.28),lineWidth:s))
                     Text("Turbinar este story").font(.system(size:14*s,weight:.semibold))
                     Spacer()
-                    Image(systemName:"chevron.right").foregroundStyle(.secondary)
+                    Image(systemName:"chevron.right").font(.system(size:13*s,weight:.medium)).foregroundStyle(.secondary)
                 }.frame(height:72*s)
             }
-            Text("Quem viu este story").font(.system(size:16*s,weight:.bold)).padding(.top,15*s).frame(height:45*s)
+            if let first = story.commentLines.first {
+                Button { modal = .comments } label: {
+                    HStack(spacing:4*s) {
+                        Text("Comentários").font(.system(size:16*s,weight:.bold))
+                        Spacer()
+                        Text("Ver tudo").font(.system(size:14*s,weight:.semibold))
+                        Image(systemName:"chevron.right").font(.system(size:10*s,weight:.medium))
+                    }.frame(height:48*s).contentShape(Rectangle())
+                }
+                Button { modal = .comments } label: {
+                    comment(story,first,s,preview:true).frame(height:63*s)
+                }
+            }
+            Text("Quem viu este story").font(.system(size:16*s,weight:.bold)).frame(height:48*s)
             ForEach(0..<min(limit,story.reach),id:\.self) { j in
                 GuestRow(person:story.person(j),s:s,open:{ modal = .guest(j) },message:{ modal = .message(j) })
             }
@@ -274,14 +330,19 @@ struct Thumb:View {
     let active:Bool
     let s:CGFloat
     var body:some View {
-        Photo(key:story.image).frame(width:(active ? 72 : 56)*s,height:(active ? 128 : 100)*s)
+        Photo(key:story.image).frame(width:(active ? 72 : 56)*s,height:(active ? 128 : 99.5)*s)
             .clipped().overlay(alignment:.bottom) {
-                Label(number(story.reach),systemImage:"person.2").font(.system(size:12*s,weight:.medium))
-                    .lineLimit(1).minimumScaleFactor(0.45).foregroundStyle(.white)
-                    .padding(3).frame(maxWidth:.infinity).background(LinearGradient(colors:[.clear,.black.opacity(0.65)],startPoint:.top,endPoint:.bottom))
+                HStack(spacing:1.5*s) {
+                    StorySymbol.audience.icon(12*s,stroke:2.15)
+                    Text(story.thumbnailCount).font(.system(size:12*s,weight:.regular))
+                        .lineLimit(1)
+                }.fixedSize().foregroundStyle(.white).frame(height:18*s).padding(.bottom,0.5*s)
+                    .frame(width:(active ? 72 : 56)*s,height:30*s,alignment:.bottom)
+                    .background(LinearGradient(colors:[.clear,.black.opacity(0.29)],startPoint:.top,endPoint:.bottom))
+                    .accessibilityElement(children:.ignore).accessibilityLabel(number(story.reach)+" pessoas")
             }.overlay(alignment:.topTrailing) {
                 if story.featured { Image(systemName:"star.fill").font(.caption2).foregroundStyle(.yellow).padding(4) }
-            }.clipShape(RoundedRectangle(cornerRadius:8)).contentShape(Rectangle())
+            }.clipShape(RoundedRectangle(cornerRadius:8*s)).contentShape(Rectangle())
     }
 }
 struct GuestRow:View {
@@ -290,7 +351,7 @@ struct GuestRow:View {
     let open:()->Void
     let message:()->Void
     var body:some View {
-        HStack(spacing:9*s) {
+        HStack(spacing:0) {
             Button(action:open) {
                 HStack(spacing:16*s) {
                     Photo(key:person.avatar,person:true).frame(width:44*s,height:44*s).clipShape(Circle())
@@ -314,8 +375,15 @@ struct GuestRow:View {
                     Spacer(minLength:0)
                 }.contentShape(Rectangle())
             }
-            Button(action:open) { Image(systemName:"ellipsis").frame(width:38*s,height:44*s) }
-            Button(action:message) { Image(systemName:person.message.isEmpty ? "paperplane" : "paperplane.fill").font(.system(size:21*s,weight:.medium)).frame(height:44*s) }
-        }.frame(height:60*s)
+            Button(action:open) {
+                StoryDots(s:s).frame(width:40*s,height:44*s).contentShape(Rectangle())
+            }.accessibilityLabel("Opções de "+person.handle)
+            Button(action:message) {
+                Group {
+                    if person.message.isEmpty { StorySymbol.plane.icon(24*s,stroke:1.85) }
+                    else { Image(systemName:"paperplane.fill").font(.system(size:20*s)) }
+                }.frame(width:40*s,height:44*s).contentShape(Rectangle())
+            }.accessibilityLabel("Mensagem para "+person.handle)
+        }.padding(.trailing,-8*s).frame(height:60*s)
     }
 }

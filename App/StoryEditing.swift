@@ -107,8 +107,13 @@ struct StoryForm:View {
                     Line("Texto do Story",$story.caption)
                     Line("Tempo exibido",$story.age.textValue)
                     Line("Menção",$story.mention.textValue)
-                    Line("Diga algo…",$story.note.textValue)
                     Toggle("Adicionar aos destaques",isOn:$story.featured)
+                }
+                Section {
+                    Line("Diga algo…",$story.note.textValue)
+                    Line("Tempo do comentário",$story.commentAge.textValue)
+                } header: { Text("Comentários") } footer: {
+                    Text("Escreva um comentário por linha. A primeira linha aparece acima de quem viu o Story. Deixe em branco para ocultar a seção.")
                 }
                 Section {
                     CountField("Pessoas",$story.reach)
@@ -118,7 +123,8 @@ struct StoryForm:View {
                     CountField("Interações",$story.interactions)
                     Toggle("Simular uma nova pessoa após 10 s no painel",isOn:Binding(get:{ (story.growth ?? 0) > 0 },set:{ story.growth = $0 ? 1 : 0 }))
                     CountField("Atividade do perfil",$story.activity)
-                    if story.reach > story.views { Text("Há mais pessoas que visualizações. Confira os valores.").font(.caption).foregroundStyle(.orange) }
+                    if !story.hasInsights { Text("Os Insights aparecem quando você preencher as métricas. A lista de pessoas continua disponível.").font(.caption) }
+                    else if story.reach > story.views { Text("Há mais pessoas que visualizações. Confira os valores.").font(.caption).foregroundStyle(.orange) }
                 } header: { Text("Visão geral") } footer: {
                     Text("Os totais são independentes. A lista é completada com perfis fictícios até a quantidade de pessoas informada.")
                 }

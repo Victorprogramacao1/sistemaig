@@ -257,3 +257,44 @@ for (initial,limit,delay) in [(50,20,0),(0,0,5),(0,1,25),(2,3,200),(5,12,5),(0,9
     precondition(small.current == limit && small.highest == limit)
 }
 print("Live audience tests passed")
+
+var previewStory = Story()
+for (amount,expected) in [(0,"0"),(409,"409"),(428,"428"),(5800,"5.800"),(16054,"16.054"),(99999,"99.999"),(100000,"100 mil"),(1500000,"1,5 mi")] {
+    previewStory.reach = amount
+    precondition(previewStory.thumbnailCount == expected && !previewStory.hasInsights)
+}
+previewStory.reach = 5800
+previewStory.metrics.unique = 5800
+precondition(!previewStory.hasInsights)
+previewStory.views = 1
+precondition(previewStory.hasInsights)
+previewStory.views = 0
+previewStory.interactions = 1
+precondition(previewStory.hasInsights)
+previewStory.interactions = 0
+previewStory.metrics.forward = 1
+precondition(previewStory.hasInsights)
+previewStory.note = " 😂😂 \n\n Outro comentário"
+previewStory.commentAge = "20 min"
+let previewData = try JSONEncoder().encode(previewStory)
+let previewCopy = try JSONDecoder().decode(Story.self,from:previewData)
+precondition(previewCopy.commentAge == "20 min" && previewCopy.commentLines == ["😂😂","Outro comentário"])
+previewStory.note = " \n "
+precondition(previewStory.commentLines.isEmpty)
+print("Story count, pending insights and comment tests passed")
+
+#if canImport(AppKit)
+import AppKit
+for width:CGFloat in [375,390,430] {
+    let scale = width / 430
+    let font = NSFont.systemFont(ofSize:12*scale,weight:.regular)
+    for amount in [409,428,5800,16054,88888,99999,100000,999499,999500,1500000] {
+        previewStory.reach = amount
+        let textWidth = (previewStory.thumbnailCount as NSString).size(withAttributes:[.font:font]).width
+        let totalWidth = 13.5*scale+textWidth
+        if width == 430 { print("Badge width",previewStory.thumbnailCount,totalWidth) }
+        precondition(totalWidth <= 56*scale)
+    }
+}
+print("Story badge width tests passed")
+#endif

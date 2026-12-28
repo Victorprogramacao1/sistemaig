@@ -185,7 +185,7 @@ struct StoryPlayer:View {
             }.multilineTextAlignment(.center).shadow(radius:3).allowsHitTesting(false)
             HStack {
                 Button { open(.note) } label: {
-                    Text((story.note ?? "").isEmpty ? "Diga algo…" : story.note ?? "")
+                    Text(story.commentLines.first ?? "Diga algo…").lineLimit(1)
                         .font(.system(size:12*s)).foregroundStyle(.white.opacity(0.7)).frame(minHeight:40)
                 }
                 Spacer()
@@ -216,7 +216,8 @@ struct StoryPlayer:View {
     func item(_ name:String,_ icon:String,_ width:CGFloat,_ action:@escaping ()->Void) -> some View {
         Button(action:action) {
             VStack(spacing:5*s) {
-                Image(systemName:icon).font(.system(size:20*s)).frame(height:26*s)
+                if icon == "ellipsis" { StoryDots(s:s).frame(width:32*s,height:26*s) }
+                else { Image(systemName:icon).font(.system(size:20*s)).frame(height:26*s) }
                 Text(name)
             }.frame(width:width*s)
         }

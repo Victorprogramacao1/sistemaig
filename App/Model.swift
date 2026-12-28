@@ -145,6 +145,26 @@ struct Story:Codable,Identifiable,Equatable {
     }
     var archived:Bool?, movie:String?, age:String?, mention:String?, note:String?
     var growth:Int?, seconds:Int?
+    var commentAge:String?
+    var commentLines:[String] {
+        (note ?? "").components(separatedBy:.newlines)
+            .map { $0.trimmingCharacters(in:.whitespaces) }.filter { !$0.isEmpty }
+    }
+    var hasInsights:Bool {
+        if views > 0 || interactions > 0 || activity > 0 || likes > 0 || replies > 0 || shared > 0 { return true }
+        guard let stats else { return false }
+        return stats.navigation > 0 || stats.taps > 0 || stats.gained > 0 || (stats.visits ?? 0) > 0
+    }
+    // Use the same text on both thumbnail widths. The tab always shows the full count.
+    var thumbnailCount:String {
+        let locale = Locale(identifier:"pt_BR")
+        if reach < 100_000 { return reach.formatted(.number.locale(locale)) }
+        let unit:(Int,String) = reach >= 999_500_000 ? (1_000_000_000," bi") :
+            reach >= 999_500 ? (1_000_000," mi") : (1_000," mil")
+        let value = Double(reach)/Double(unit.0)
+        let decimals = value >= 100 ? 0 : 1
+        return value.formatted(.number.locale(locale).precision(.fractionLength(0...decimals)))+unit.1
+    }
     var featured = false
     var people = [String:Spectator]()
     var keys:[String] { [image,movie ?? ""]+people.values.map(\.avatar) }
