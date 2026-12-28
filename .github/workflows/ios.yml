@@ -11,10 +11,26 @@ jobs:
         run: |
           swiftc App/Model.swift Checks/main.swift -o /tmp/profile-check
           /tmp/profile-check
-      - run: |
+      - name: Prepare Xcode project
+        run: |
+          set -euo pipefail
+          if command -v xcodegen >/dev/null; then
+            xcodegen generate
+          else
+            version=2.49.1
+            dst="$(mktemp -d)"
+            endpoint="https://api.github.com/repos/yonaskolb/XcodeGen/releases/tags/$version"
+            digest="$(curl --retry 3 -fsSL "$endpoint" | jq -er '.assets[] | select(.name == "xcodegen.zip") | .digest | select(startswith("sha256:")) | split(":")[1]')"
+            curl --retry 3 -fsSL "https://github.com/yonaskolb/XcodeGen/releases/download/$version/xcodegen.zip" -o "$dst/tool.zip"
+            echo "$digest  $dst/tool.zip" | shasum -a 256 -c -
+            unzip -q "$dst/tool.zip" -d "$dst"
+            generator="$(find "$dst" -type f -name xcodegen | head -1)"
+            test -x "$generator"
+            "$generator" generate
+          fi
+      - name: Compile for iPhone and package IPA
+        run: |
           set -eu
-          which xcodegen || brew install xcodegen
-          xcodegen generate
           xcodebuild -project Social.xcodeproj -scheme Social -configuration Release -destination 'generic/platform=iOS' -derivedDataPath out CODE_SIGNING_ALLOWED=NO build
           mkdir Payload
           cp -R out/Build/Products/Release-iphoneos/Social.app Payload/
