@@ -201,11 +201,6 @@ struct LiveSettings:View {
                 Text("Ao vivo").tag("Ao vivo")
                 Text("LIVE").tag("LIVE")
             }
-            Toggle("Moldura azul",isOn:$page.liveFrame.flag)
-            if page.liveFrame == true {
-                Line("Chamada • padrão Participe ao vivo",$page.liveCall.textValue)
-                Line("Contato ou WhatsApp",$page.liveContact.textValue)
-            }
             Toggle("Controles do apresentador",isOn:$page.liveStudio.flag)
             Toggle("Ocultar avisos de entrada",isOn:$page.hideArrivals.flag)
             Toggle("Iniciar com a câmera frontal",isOn:$page.liveFront.flag)

@@ -159,10 +159,9 @@ precondition(watching.arrival(at:0) == nil)
 let previousHost = try JSONDecoder().decode(Page.self,from:hostData)
 precondition(!previousHost.studio)
 print("Viewer layout and arrival tests passed")
-watching.liveFrame = true
-watching.liveCall = "Canal"
-watching.liveContact = "Contato"
+watching.liveStudio = true
+watching.hideArrivals = true
 let settingsData = try JSONEncoder().encode(watching)
 let settingsPage = try JSONDecoder().decode(Page.self,from:settingsData)
-precondition(settingsPage == watching && previousHost.liveFrame == nil)
+precondition(settingsPage == watching && settingsPage.studio)
 print("Live preferences tests passed")

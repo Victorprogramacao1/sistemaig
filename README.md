@@ -25,5 +25,3 @@ A coluna da direita oferece foto da galeria, microfone visual, câmera, troca de
 
 ### Visualização padrão
 A Live inicia com a câmera em tela cheia, o contador ao lado do selo e a barra de comentários com compartilhamento e coração. As entradas mostram perfis da lista local. Toque nos três pontos e ative Controles do apresentador para acessar as ferramentas laterais, os convites e as perguntas. O modo escolhido fica salvo.
-
-A opção Moldura azul usa a foto e o usuário do perfil, com a câmera centralizada e campos para chamada e contato. A moldura sai temporariamente ao digitar ou dividir a tela com um participante.

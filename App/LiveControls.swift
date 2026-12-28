@@ -11,7 +11,7 @@ extension Live {
                     Spacer(minLength:0)
                     if room.elapsed >= 4 || room.chat.sent > 0 {
                         cards(s)
-                        if room.showChat && (page.liveFrame != true || joined == nil || room.chat.rows.last?.host == true) { comments(s,height) }
+                        if room.showChat { comments(s,height) }
                     }
                     if let guest = joined {
                         arrivalRow(guest,s)
@@ -144,7 +144,7 @@ extension Live {
         }.padding(.trailing,90*s)
     }
     func comments(_ s:CGFloat,_ height:CGFloat) -> some View {
-        let count = page.liveFrame == true && room.guest == nil && !composing ? 1 : (composing || height < 850*s ? 2 : 4)
+        let count = composing || height < 850*s ? 2 : 4
         return VStack(alignment:.leading,spacing:12*s) {
             ForEach(Array(room.chat.rows.suffix(count))) { row in
                 HStack(spacing:12*s) {

@@ -50,7 +50,6 @@ struct Page: Codable, Equatable {
     var keys:[String] { items.map(\.image)+[avatar]+stories.flatMap { $0.keys } }
     var liveName:String?, liveBadge:String?, liveFront:Bool?
     var liveStudio:Bool?, hideArrivals:Bool?
-    var liveFrame:Bool?, liveContact:String?, liveCall:String?
     var start = 10, peak = 5000, seconds = 60
     var chat = "bia_07   Cheguei ❤️\nleo_12   Manda um salve pra galera!\nju.21   Kkkkkkk 😂\ndani_32   Todo mundo on!\nteo_84   Bora 🔥\nisa_18   Boa demais essa página\ngui_42   Olha quem apareceu 👏"
     var items = [Entry]()
