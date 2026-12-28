@@ -44,6 +44,7 @@ struct Page: Codable, Equatable {
     var add = "Adicionar", edit = "Editar", share = "Compartilhar perfil", subscription = "Assinatura"
     var shareText = ""
     var hasCollection:Bool?, badge:Bool?
+    var automaticViews:Bool?, syncStoryPeople:Bool?
     var stories = [Story]()
     var keys:[String] { items.map(\.image)+[avatar]+stories.flatMap { $0.keys } }
     var start = 10, peak = 5000, seconds = 60
@@ -218,5 +219,49 @@ extension Optional where Wrapped == Bool {
 extension Story {
     func nextLimit(_ shown:Int) -> Int {
         min(max(0,reach),max(0,shown)+100)
+    }
+}
+
+extension Page {
+    var autoViews:Bool {
+        get { automaticViews ?? true }
+        set { automaticViews = newValue }
+    }
+    var visibleIndices:[Int] { stories.indices.filter { stories[$0].archived != true } }
+
+    // Round the interpolated value, never the step. Half views round up.
+    static func viewSeries(first:Int,last:Int,count:Int) -> [Int] {
+        guard count > 1 else { return count == 1 ? [first] : [] }
+        let intervals = count - 1
+        return (0...intervals).map { i in
+            let weighted = first * (intervals-i) + last * i
+            return (weighted + intervals/2) / intervals
+        }
+    }
+
+    private mutating func assignViews(_ value:Int,at i:Int,linked:Bool) {
+        stories[i].views = value
+        if linked {
+            if (stories[i].growth ?? 0) > 0 { stories[i].growth = 0 }
+            if syncStoryPeople == true {
+                stories[i].reach = value
+                stories[i].metrics.unique = value
+            }
+        }
+    }
+    mutating func distributeViews() {
+        let active = visibleIndices
+        guard active.count >= 3, let start = active.first, let end = active.last else { return }
+        let values = Self.viewSeries(first:stories[start].views,last:stories[end].views,count:active.count)
+        for (index,value) in zip(active,values) {
+            assignViews(value,at:index,linked:true)
+        }
+    }
+    mutating func setStoryViews(_ value:Int,at index:Int) {
+        guard stories.indices.contains(index) else { return }
+        let active = visibleIndices
+        let linked = autoViews && active.count >= 3 && stories[index].archived != true
+        assignViews(max(0,value),at:index,linked:linked)
+        if linked && (index == active.first || index == active.last) { distributeViews() }
     }
 }

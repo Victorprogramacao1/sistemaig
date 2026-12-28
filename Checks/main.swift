@@ -69,3 +69,43 @@ precondition(!large.person(large.reach-1).handle.isEmpty)
 large.reach = 0
 precondition(large.nextLimit(100) == 0)
 print("Large audience tests passed")
+
+var sequencePage = Page()
+sequencePage.stories = (0..<6).map { _ in Story() }
+sequencePage.stories[1].archived = true
+sequencePage.stories[1].views = 88
+sequencePage.stories[0].growth = 1
+sequencePage.stories[3].reach = 17
+sequencePage.stories[3].metrics.unique = 15
+sequencePage.stories[3].likes = 2
+sequencePage.setStoryViews(2000,at:0)
+sequencePage.setStoryViews(54,at:5)
+precondition(sequencePage.activeStories.map(\.views) == [2000,1514,1027,541,54])
+precondition(sequencePage.stories[0].growth == 0 && sequencePage.stories[1].views == 88)
+precondition(sequencePage.stories[3].reach == 17 && sequencePage.stories[3].metrics.unique == 15)
+sequencePage.setStoryViews(900,at:3)
+precondition(sequencePage.stories[3].views == 900)
+sequencePage.autoViews = false
+sequencePage.setStoryViews(1000,at:0)
+precondition(sequencePage.stories[3].views == 900)
+sequencePage.autoViews = true
+sequencePage.syncStoryPeople = true
+sequencePage.distributeViews()
+precondition(sequencePage.activeStories.allSatisfy { $0.views == $0.reach && $0.views == $0.metrics.unique })
+precondition(sequencePage.stories[3].likes == 2 && sequencePage.stories[1].views == 88)
+let savedSequence = try JSONEncoder().encode(sequencePage)
+let reloadedSequence = try JSONDecoder().decode(Page.self,from:savedSequence)
+precondition(reloadedSequence == sequencePage)
+precondition(Page.viewSeries(first:7,last:5,count:0).isEmpty)
+precondition(Page.viewSeries(first:7,last:5,count:1) == [7])
+precondition(Page.viewSeries(first:7,last:5,count:2) == [7,5])
+for (a,b) in [(0,0),(1,0),(1,99),(9999999999,0),(69,69),(2000,54)] {
+    for n in 3...100 {
+        let values = Page.viewSeries(first:a,last:b,count:n)
+        precondition(values.first == a && values.last == b)
+        let gaps = zip(values,values.dropFirst()).map { pair in pair.0 - pair.1 }
+        precondition(gaps.max()! - gaps.min()! <= 1)
+        precondition(gaps.allSatisfy { a >= b ? $0 >= 0 : $0 <= 0 })
+    }
+}
+print("Story distribution tests passed")

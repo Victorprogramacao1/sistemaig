@@ -90,7 +90,7 @@ struct StoryHub:View {
     }
     @ViewBuilder func sheet(_ panel:StoryPanel,_ i:Int) -> some View {
         switch panel {
-        case .edit: StoryForm(story:$p.stories[i])
+        case .edit: StoryForm(page:$p,index:i)
         case .guest(let j): GuestForm(story:$p.stories[i],index:j)
         case .message(let j):
             let guest = Binding<Spectator>(get:{ p.stories[i].person(j) },set:{ p.stories[i].people[String(j)] = $0 })

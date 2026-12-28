@@ -35,8 +35,8 @@ jobs:
           mkdir Payload
           cp -R out/Build/Products/Release-iphoneos/Social.app Payload/
           test -x Payload/Social.app/Social
-          zip -qr SocialSim-1.4.0-5.ipa Payload
+          zip -qr SocialSim-1.5.0-6.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: SocialSim-iOS
-          path: SocialSim-1.4.0-5.ipa
+          path: SocialSim-1.5.0-6.ipa

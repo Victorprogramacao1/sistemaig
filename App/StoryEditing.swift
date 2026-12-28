@@ -5,6 +5,9 @@ struct StoryList:View {
     @Binding var p:Page
     @State private var target:Story?
     var body:some View {
+        if p.visibleIndices.count >= 3 {
+            SequenceControls(page:$p)
+        }
         Section {
             Button { let item = Story(); p.stories.append(item); target = item } label: {
                 Label("Novo Story",systemImage:"plus.circle.fill")
@@ -31,13 +34,63 @@ struct StoryList:View {
         } header: { Text("Stories") } footer: { Text("Abra a foto do perfil e deslize para cima para ver os gráficos e quem viu cada Story. Deslize uma linha para arquivar ou exibir um Story.") }
         .sheet(item:$target) { item in
             if let i = p.stories.firstIndex(where:{ $0.id == item.id }) {
-                StoryForm(story:$p.stories[i])
+                StoryForm(page:$p,index:i)
             }
         }
     }
 }
+struct SequenceControls:View {
+    @Binding var page:Page
+    var body:some View {
+        let active = page.visibleIndices
+        if let first = active.first,let last = active.last,active.count >= 3 {
+            Section {
+                Toggle("Calcular intermediários",isOn:$page.autoViews)
+                if page.autoViews {
+                    CountField("Primeiro Story",views(first))
+                    CountField("Último Story",views(last))
+                    Toggle("Igualar pessoas e visualizadores às visualizações",isOn:$page.syncStoryPeople.flag)
+                    Button("Recalcular sequência") { page.distributeViews() }
+                    if page.stories[first].views < page.stories[last].views {
+                        Text("O último valor é maior. A sequência será crescente.").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            } header: { Text("Visualizações dos Stories ativos") } footer: {
+                if page.autoViews {
+                    Text("Editar um dos extremos recalcula os Stories do meio, na ordem abaixo, e desativa o acréscimo de uma pessoa após 10 s. Após reorganizar ou mudar a opção de pessoas, toque em Recalcular sequência.")
+                } else { Text("Cada Story tem um valor independente.") }
+            }
+        }
+    }
+    func views(_ i:Int) -> Binding<Int> {
+        Binding(get:{ page.stories[i].views },set:{ page.setStoryViews($0,at:i) })
+    }
+}
+
 struct StoryForm:View {
     @Binding var story:Story
+    @Binding var page:Page
+    let index:Int
+    init(page:Binding<Page>,index:Int) {
+        _page = page
+        _story = page.stories[index]
+        self.index = index
+    }
+    @ViewBuilder var sequenceOptions:some View {
+        let active = page.visibleIndices
+        if active.count >= 3 && story.archived != true {
+            Toggle("Calcular intermediários",isOn:$page.autoViews)
+            if page.autoViews {
+                if index == active.first || index == active.last {
+                    Text("Ao mudar as visualizações deste Story, os valores do meio são recalculados e o acréscimo automático de uma pessoa é desligado.").font(.caption)
+                } else {
+                    Text("Um ajuste manual permanece até o próximo recálculo.").font(.caption)
+                }
+                Toggle("Igualar pessoas e visualizadores às visualizações",isOn:$page.syncStoryPeople.flag)
+                Button("Recalcular sequência") { page.distributeViews() }
+            }
+        }
+    }
     @Environment(\.dismiss) var dismiss
     @State private var camera = false
     @State private var failed = false
@@ -59,7 +112,8 @@ struct StoryForm:View {
                 }
                 Section {
                     CountField("Pessoas",$story.reach)
-                    CountField("Visualizações",$story.views)
+                    CountField("Visualizações",Binding(get:{ story.views },set:{ page.setStoryViews($0,at:index) }))
+                    sequenceOptions
                     CountField("Visualizadores",Binding(get:{ story.metrics.unique ?? story.reach },set:{ story.metrics.unique = $0 }))
                     CountField("Interações",$story.interactions)
                     Toggle("Simular uma nova pessoa após 10 s no painel",isOn:Binding(get:{ (story.growth ?? 0) > 0 },set:{ story.growth = $0 ? 1 : 0 }))

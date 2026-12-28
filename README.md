@@ -1,4 +1,4 @@
-# Social Sim 1.4 · iOS 17+
+# Social Sim 1.5 · iOS 17+
 
 Simulação local com dados fictícios. A câmera fornece uma prévia no aparelho. O aplicativo não publica em redes sociais.
 
@@ -12,3 +12,8 @@ O GitHub Actions testa a migração e a persistência, gera o projeto com XcodeG
 
 ## Stories
 Toque no avatar para ver a sequência de Stories. Segure para pausar ou toque nas laterais para mudar. Deslize para cima ou toque em Atividade para ver os gráficos e a lista de pessoas. Use a engrenagem para editar, inclusive para importar vídeos. Toque no X do painel para voltar ao Story. O menu Story no perfil permite reordenar e arquivar. O aumento de uma pessoa após dez segundos é opcional e ocorre uma vez por ativação. Mensagens, menções e anúncios são simulados. Compartilhar abre a folha de compartilhamento do iOS.
+
+## Sequência de visualizações
+Com pelo menos três Stories ativos, o editor mostra os campos Primeiro Story e Último Story. Alterar as visualizações em uma dessas pontas atualiza os valores intermediários por interpolação linear, com arredondamento para o inteiro mais próximo. A ordem é a do carrossel. Stories arquivados ficam de fora. O recálculo desliga o acréscimo temporizado de uma pessoa para manter os números definidos.
+
+A opção de igualar pessoas e visualizadores é desligada por padrão. Ative e recalcule se quiser as mesmas contagens nas miniaturas e no relatório. Depois de organizar as capas, use Recalcular sequência para distribuir na nova ordem. Desative Calcular intermediários para editar os extremos de forma independente.
