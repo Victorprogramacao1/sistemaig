@@ -12,15 +12,19 @@ jobs:
           swiftc App/Model.swift Checks/main.swift -o /tmp/profile-check
           /tmp/profile-check
       - name: Prepare Xcode project
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if command -v xcodegen >/dev/null; then
+            unset GH_TOKEN
             xcodegen generate
           else
             version=2.49.1
             dst="$(mktemp -d)"
             endpoint="https://api.github.com/repos/yonaskolb/XcodeGen/releases/tags/$version"
-            digest="$(curl --retry 3 -fsSL "$endpoint" | jq -er '.assets[] | select(.name == "xcodegen.zip") | .digest | select(startswith("sha256:")) | split(":")[1]')"
+            digest="$(curl --retry 3 -fsS -H "Authorization: Bearer $GH_TOKEN" "$endpoint" | jq -er '.assets[] | select(.name == "xcodegen.zip") | .digest | select(startswith("sha256:")) | split(":")[1]')"
+            unset GH_TOKEN
             curl --retry 3 -fsSL "https://github.com/yonaskolb/XcodeGen/releases/download/$version/xcodegen.zip" -o "$dst/tool.zip"
             echo "$digest  $dst/tool.zip" | shasum -a 256 -c -
             unzip -q "$dst/tool.zip" -d "$dst"
