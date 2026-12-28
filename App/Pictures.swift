@@ -24,9 +24,24 @@ enum Media {
                      CGRect(x:474,y:1148,width:235,height:222)]
         return rects.map { rect in image.cropping(to:rect).map { UIImage(cgImage:$0) } }
     }()
+    static func cut(_ name:String,_ ext:String,_ rects:[CGRect]) -> [UIImage?] {
+        guard let url = Bundle.main.url(forResource:name,withExtension:ext),
+              let source = CGImageSourceCreateWithURL(url as CFURL,nil),
+              let image = CGImageSourceCreateImageAtIndex(source,0,nil) else { return [] }
+        return rects.map { rect in image.cropping(to:rect).map { UIImage(cgImage:$0) } }
+    }
+    static let stories = cut("StorySheet","png", [
+        CGRect(x:179,y:333,width:164,height:238),
+        CGRect(x:359,y:333,width:164,height:238),
+        CGRect(x:539,y:294,width:212,height:325)])
+    static let faces = cut("Audience","webp",(0..<9).map { i in
+        CGRect(x:27,y:681+i*99,width:71,height:i == 8 ? 63 : 71)
+    })
     static func load(_ key:String,small:Bool = false) -> UIImage? {
         guard !key.isEmpty else { return nil }
         if key.hasPrefix("sample:"),let i = Int(key.dropFirst(7)),samples.indices.contains(i) { return samples[i] }
+        if key.hasPrefix("story:"),let i = Int(key.dropFirst(6)),stories.indices.contains(i) { return stories[i] }
+        if key.hasPrefix("viewer:"),let i = Int(key.dropFirst(7)),faces.indices.contains(i) { return faces[i] }
         let token = (key+(small ? ".thumb" : ".full")) as NSString
         if let cached = cache.object(forKey:token) { return cached }
         let file = directory.appendingPathComponent(key)
@@ -46,8 +61,8 @@ final class Store: ObservableObject {
             do {
                 let data = try JSONEncoder().encode(page)
                 try data.write(to:Media.directory.appendingPathComponent(key),options:.atomic)
-                let old = Set(oldValue.items.map(\.image)+[oldValue.avatar,oldValue.story])
-                let new = Set(page.items.map(\.image)+[page.avatar,page.story])
+                let old = Set(oldValue.keys)
+                let new = Set(page.keys)
                 for path in old.subtracting(new) where path.hasPrefix("sim-") && path.hasSuffix(".jpg") {
                     try? FileManager.default.removeItem(at:Media.directory.appendingPathComponent(path))
                 }

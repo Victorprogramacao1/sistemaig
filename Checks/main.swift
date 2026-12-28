@@ -7,7 +7,7 @@ defaults.set(123456,forKey:"pack2.followers")
 defaults.set("Perfil atualizado",forKey:"pack2.name")
 defaults.set(777,forKey:"storyViews")
 var p = Page.initial(seed,prefix:"pack2.",defaults:defaults,directory:FileManager.default.temporaryDirectory)
-precondition(p.followers == 123456 && p.name == "Perfil atualizado" && p.storyViews == 777)
+precondition(p.followers == 123456 && p.name == "Perfil atualizado" && p.stories.last?.views == 777)
 precondition(p.items.count == 6 && p.items[0].title == "Título" && p.items[0].views == 7000)
 p.items[0].views = 19876
 p.items[0].tagged = true
@@ -18,7 +18,7 @@ p.items.append(Entry())
 p.chat = "\n   "
 p.handle = "@exemplo"
 p.period = "7 dias"
-p.storyText = "Texto"
+p.stories[0].caption = "Texto"
 precondition(p.items.filter { $0.inTab(4) }.count == 1 && p.items[3].views == 19876)
 precondition(p.messages.isEmpty && p.alias == "exemplo")
 precondition(p.formatted(25000).hasSuffix(" mil"))
@@ -30,3 +30,15 @@ precondition(restored == p)
 let reset = Page.initial(seed,prefix:"pack2.",defaults:nil,directory:FileManager.default.temporaryDirectory)
 precondition(reset.name == seed.name && reset.followers == seed.followers && reset.items[0].views == 7000)
 print("Profile tests passed")
+var testStory = Story()
+testStory.reach = 128
+testStory.views = 177
+testStory.people["0"] = Spectator(handle:"teste")
+testStory.remove(0)
+precondition(testStory.reach == 127 && testStory.person(0).handle != "teste")
+testStory.boost(50)
+precondition(testStory.reach == 177 && testStory.views == 227)
+let json = try JSONEncoder().encode(testStory)
+let copy = try JSONDecoder().decode(Story.self,from:json)
+precondition(copy == testStory)
+print("Story tests passed")

@@ -28,7 +28,7 @@ extension Profile {
             ZStack(alignment:.top) {
                 Button { screen = .story } label: {
                     Photo(key:p.avatar,person:true).frame(width:142*s,height:142*s).clipShape(Circle())
-                        .padding(8*s).overlay(Circle().stroke(p.ring || !p.story.isEmpty ? Color.pink : .gray.opacity(0.23),lineWidth:5*s))
+                        .padding(8*s).overlay(Circle().stroke(p.ring || !p.stories.isEmpty ? Color.pink : .gray.opacity(0.23),lineWidth:5*s))
                 }.padding(.top,35*s).accessibilityLabel("Story")
                 if p.showNote && !p.note.isEmpty {
                     Button { edit(.profile) } label: {

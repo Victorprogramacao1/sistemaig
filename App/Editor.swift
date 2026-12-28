@@ -81,7 +81,7 @@ struct Editor: View {
             .toolbar {
                 ToolbarItem(placement:.confirmationAction) { Button("Concluir") { dismiss() } }
                 ToolbarItem(placement:.topBarLeading) {
-                    if panel == .grid { EditButton() }
+                    if panel == .grid || panel == .story { EditButton() }
                     else { Button { panel = .grid } label: { Image(systemName:"square.grid.3x3") }.accessibilityLabel("Publicações") }
                 }
             }
@@ -183,12 +183,7 @@ struct Editor: View {
         }
     }
     var story:some View {
-        Section("Story") {
-            ImageField(key:$p.story)
-            Line("Texto sobre a imagem",$p.storyText)
-            CountField("Visualizações",$p.storyViews)
-            CountField("Curtidas",$p.storyLikes)
-        }
+        StoryList(p:$p)
     }
     var live:some View {
         Section("Live simulada") {

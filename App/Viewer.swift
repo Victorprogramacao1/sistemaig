@@ -66,25 +66,13 @@ struct Viewer:View {
                         }.padding()
                     }
                 }
-            } else {
-                ZStack {
-                    Color.black
-                    if let image = Media.load(p.story) { Image(uiImage:image).resizable().scaledToFit() }
-                    else { Button("Escolher foto para o Story") { editing = true } }
-                    VStack { Spacer(); Text(p.storyText).font(.title3.bold()).shadow(radius:3).padding() }
-                }
-                HStack {
-                    Label(number(p.storyViews),systemImage:"eye")
-                    Spacer()
-                    Label(number(p.storyLikes),systemImage:"heart.fill")
-                }.padding()
             }
         }.frame(maxWidth:.infinity,maxHeight:.infinity).background(Color.black.ignoresSafeArea())
             .foregroundStyle(.white).tint(.white)
             .sheet(isPresented:$editing) {
                 Group {
                     if let id { PostEditor(p:$p,id:id) }
-                    else { Editor(p:$p,panel:.story) }
+
                 }.foregroundStyle(.primary).tint(.blue)
             }
     }
