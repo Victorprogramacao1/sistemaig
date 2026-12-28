@@ -54,7 +54,10 @@ extension Live {
                 Button { show(.viewers) } label: {
                     HStack(spacing:5*s) {
                         LiveEye().frame(width:17*s,height:14*s)
-                        Text(page.formatted(viewers)).font(.system(size:20*s,weight:.semibold))
+                        Text(viewers < 1_000_000 ? number(viewers) : page.formatted(viewers))
+                            .font(.system(size:20*s,weight:.semibold)).monospacedDigit()
+                            .contentTransition(.numericText(value:Double(viewers)))
+                            .animation(.easeOut(duration:0.22),value:viewers)
                             .lineLimit(1).minimumScaleFactor(0.76)
                     }.padding(.horizontal,13*s).frame(minWidth:63*s,maxWidth:134*s,minHeight:46*s)
                         .fixedSize(horizontal:true,vertical:false)

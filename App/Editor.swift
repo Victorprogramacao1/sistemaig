@@ -207,7 +207,14 @@ struct LiveSettings:View {
             CountField("Público inicial",$page.start)
             CountField("Pico de pessoas",$page.peak)
             CountField("Segundos até o pico",$page.seconds)
-            if page.peak < page.start || page.seconds == 0 { Text("A live usará pelo menos o público inicial e um segundo de duração até o pico.").foregroundStyle(.orange) }
+            if page.peak < page.start { Text("O público inicial será limitado ao pico configurado.").foregroundStyle(.orange) }
+            if page.seconds == 0 { Text("O tempo mínimo até o pico é um segundo.").foregroundStyle(.orange) }
+            Toggle("Oscilação natural",isOn:$page.fluctuates)
+            if page.fluctuates {
+                Toggle("Continuar oscilando após o pico",isOn:$page.varyAfterPeak.flag)
+                Text(page.varyAfterPeak == true ? "Depois de atingir o pico, o público varia um pouco abaixo do limite." : "O público sobe e desce até o tempo configurado e depois permanece no pico.")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             Line("Comentário fixado • apague para ocultar",$page.pinText)
             Stepper("Intervalo do chat • \(page.chatInterval) s",value:$page.chatInterval,in:1...10)
             Line("Comentários • um por linha. Apague todos para ocultar.",$page.chat)

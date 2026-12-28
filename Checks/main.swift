@@ -125,7 +125,15 @@ host.displayBadge = "LIVE"
 host.start = 20
 host.peak = 100
 host.seconds = 4
-precondition(host.liveCount(-1) == 20 && host.liveCount(2) == 60 && host.liveCount(5) == 100)
+var linearPage = host
+linearPage.fluctuates = false
+var linearAudience = LiveAudience()
+linearAudience.advance(to:0,page:linearPage)
+precondition(linearAudience.current == 20)
+linearAudience.advance(to:2,page:linearPage)
+precondition(linearAudience.current == 60)
+linearAudience.advance(to:5,page:linearPage)
+precondition(linearAudience.current == 100)
 let hostData = try JSONEncoder().encode(host)
 let hostCopy = try JSONDecoder().decode(Page.self,from:hostData)
 precondition(hostCopy == host && hostCopy.displayBadge == "LIVE")
@@ -144,18 +152,18 @@ watching.seconds = 30
 var source = Story()
 source.people["2"] = Spectator(handle:"visitante",avatar:"photo.jpg")
 watching.stories = [source]
-precondition(!watching.studio && watching.arrival(at:0)?.handle == "visitante")
-precondition(watching.arrival(at:3)?.avatar == "photo.jpg")
-precondition(watching.arrival(at:4) == nil && watching.arrival(at:10) != nil)
-precondition(watching.arrival(at:40) == nil)
+var visitors = LiveAudience()
+let firstGuest = visitors.advance(to:0,page:watching)
+precondition(!watching.studio && firstGuest?.handle == "visitante" && firstGuest?.avatar == "photo.jpg")
+precondition(visitors.advance(to:0,page:watching) == nil && visitors.current == 4)
 watching.liveStudio = true
-precondition(watching.arrival(at:0) == nil)
+precondition(watching.arrival(at:0,current:4) == nil)
 watching.liveStudio = false
 watching.hideArrivals = true
-precondition(watching.arrival(at:0) == nil)
+precondition(watching.arrival(at:0,current:4) == nil)
 watching.hideArrivals = false
 watching.start = 0
-precondition(watching.arrival(at:0) == nil)
+precondition(watching.arrival(at:0,current:0) == nil)
 let previousHost = try JSONDecoder().decode(Page.self,from:hostData)
 precondition(!previousHost.studio)
 print("Viewer layout and arrival tests passed")
@@ -174,15 +182,16 @@ streamPage.stories = [source]
 streamPage.pinText = "Mensagem fixa"
 streamPage.chatInterval = 2
 var streamChat = LiveChat()
+var streamAudience = LiveAudience()
 streamChat.setPin(page:streamPage)
-for t in 0...4 { streamChat.appendEvents(at:t,page:streamPage) }
+for t in 0...4 { streamChat.appendEvents(at:t,page:streamPage,arrival:streamAudience.advance(to:t,page:streamPage)) }
 precondition(streamChat.rows.count == 3 && streamChat.sent == 2)
 precondition(streamChat.rows.first?.joined == true)
 precondition(streamChat.rows[1].avatar == "photo.jpg" && streamChat.rows[1].text == "Oi!")
 precondition(streamChat.pinned?.user == "local" && streamChat.pinned?.text == "Mensagem fixa")
 streamPage.chatInterval = 0
 precondition(streamPage.chatInterval == 1)
-for t in 5...105 { streamChat.appendEvents(at:t,page:streamPage) }
+for t in 5...105 { streamChat.appendEvents(at:t,page:streamPage,arrival:streamAudience.advance(to:t,page:streamPage)) }
 precondition(streamChat.rows.count == 50 && streamChat.pinned?.text == "Mensagem fixa")
 streamPage.pinText = " "
 streamChat.setPin(page:streamPage)
@@ -193,3 +202,58 @@ let streamData = try JSONEncoder().encode(streamPage)
 let updatedStream = try JSONDecoder().decode(Page.self,from:streamData)
 precondition(updatedStream == streamPage)
 print("Scrolling live chat model tests passed")
+
+precondition(previousHost.fluctuates && previousHost.varyAfterPeak != true)
+var crowdPage = Page()
+crowdPage.start = 10
+crowdPage.peak = 5000
+crowdPage.seconds = 60
+for run in 0..<100 {
+    var crowd = LiveAudience()
+    var lastNotice = -10
+    var dips = 0
+    for t in 0...65 {
+        let old = crowd.current
+        let notice = crowd.advance(to:t,page:crowdPage)
+        let value = crowd.current
+        if run == 0 && (t < 15 || t >= 56) { print("Audience sample",t,value) }
+        if t == 0 { precondition(value == 10) }
+        if t < 60 { precondition((0..<5000).contains(value)) }
+        else { precondition(value == 5000 && crowd.highest == 5000) }
+        if value < old { dips += 1 }
+        if notice != nil {
+            precondition(value > old && t-lastNotice >= 6)
+            lastNotice = t
+        }
+        let duplicate = crowd.advance(to:t,page:crowdPage)
+        precondition(duplicate == nil && crowd.current == value)
+    }
+    precondition(dips >= 5)
+}
+crowdPage.varyAfterPeak = true
+let crowdData = try JSONEncoder().encode(crowdPage)
+let restoredCrowd = try JSONDecoder().decode(Page.self,from:crowdData)
+precondition(restoredCrowd == crowdPage && restoredCrowd.fluctuates)
+var resumed = LiveAudience()
+resumed.advance(to:0,page:restoredCrowd)
+resumed.advance(to:65,page:restoredCrowd)
+precondition(resumed.current == 5000)
+for t in 66...500 {
+    resumed.advance(to:t,page:restoredCrowd)
+    if t == 66 { precondition(resumed.current < 5000) }
+    precondition((4825...5000).contains(resumed.current) && resumed.highest == 5000)
+}
+for (initial,limit,delay) in [(50,20,0),(0,0,5),(0,1,25),(2,3,200),(5,12,5),(0,900000,1)] {
+    crowdPage.start = initial
+    crowdPage.peak = limit
+    crowdPage.seconds = delay
+    var small = LiveAudience()
+    for t in 0...max(1,delay) {
+        small.advance(to:t,page:crowdPage)
+        precondition((0...limit).contains(small.current))
+        if t == 0 { precondition(small.current == min(limit,initial)) }
+        if initial < limit && t < delay { precondition(small.current < limit) }
+    }
+    precondition(small.current == limit && small.highest == limit)
+}
+print("Live audience tests passed")

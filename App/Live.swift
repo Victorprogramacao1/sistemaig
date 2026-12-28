@@ -43,7 +43,9 @@ enum LivePanel:String,Identifiable {
 }
 struct LiveRoom {
     var front = false, camera = true, muted = false, showChat = true, showCount = true
-    var elapsed = 0, highest = 0
+    var audience = LiveAudience()
+    var elapsed:Int { max(0,audience.elapsed) }
+    var highest:Int { audience.highest }
     var hearts = 0
     var chat = LiveChat()
     var guest:Spectator?
@@ -73,10 +75,9 @@ struct LiveRoom {
         return value
     }
     mutating func tick(_ time:Int,page:Page) {
-        guard time > elapsed else { return }
-        elapsed = time
-        highest = max(highest,page.liveCount(time))
-        if showChat { chat.appendEvents(at:time,page:page) }
+        guard time > audience.elapsed else { return }
+        let visitor = audience.advance(to:time,page:page)
+        if showChat { chat.appendEvents(at:time,page:page,arrival:visitor) }
     }
 }
 
@@ -95,7 +96,7 @@ struct Live:View {
     @State var choosing = false
     @FocusState var composing:Bool
     var dark:Color { Color(red:0.05,green:0.065,blue:0.075) }
-    var viewers:Int { page.liveCount(room.elapsed) }
+    var viewers:Int { room.audience.current }
     var body:some View {
         GeometryReader { box in
             let s = box.size.width/709
@@ -130,7 +131,6 @@ struct Live:View {
             }
             .confirmationDialog("Encerrar a Live?",isPresented:$confirm,titleVisibility:.visible) {
                 Button("Encerrar Live",role:.destructive) {
-                    room.highest = max(room.highest,viewers)
                     finished = true
                     background = nil
                 }
@@ -146,12 +146,13 @@ struct Live:View {
                 try await Task.sleep(for:.seconds(1))
                 if phase == .active { countdown -= 1 }
             }
-            room.highest = page.start
-            room.chat.appendEvents(at:0,page:page)
-            let start = Date()
+            room.tick(0,page:page)
+            let clock = ContinuousClock()
+            let start = clock.now
             while !finished && !Task.isCancelled {
-                try await Task.sleep(for:.seconds(1))
-                if !finished { room.tick(Int(Date().timeIntervalSince(start)),page:page) }
+                try await clock.sleep(until:start.advanced(by:.seconds(room.elapsed+1)))
+                let elapsed = Int(start.duration(to:clock.now).components.seconds)
+                if !finished { room.tick(elapsed,page:page) }
             }
         } catch { return }
     }

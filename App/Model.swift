@@ -51,6 +51,7 @@ struct Page: Codable, Equatable {
     var liveName:String?, liveBadge:String?, liveFront:Bool?
     var liveStudio:Bool?, hideArrivals:Bool?
     var livePin:String?, liveInterval:Int?
+    var steadyAudience:Bool?, varyAfterPeak:Bool?
     var start = 10, peak = 5000, seconds = 60
     var chat = "bia_07   Cheguei ❤️\nleo_12   Manda um salve pra galera!\nju.21   Kkkkkkk 😂\ndani_32   Todo mundo on!\nteo_84   Bora 🔥\nisa_18   Boa demais essa página\ngui_42   Olha quem apareceu 👏"
     var items = [Entry]()
@@ -282,12 +283,13 @@ extension Page {
         get { liveBadge == "LIVE" ? "LIVE" : "Ao vivo" }
         set { liveBadge = newValue }
     }
-    func liveCount(_ elapsed:Int) -> Int {
-        let target = max(start,peak)
-        let duration = max(1,seconds)
-        guard elapsed < duration else { return target }
-        return start + Int(Double(target-start)*Double(max(0,elapsed))/Double(duration))
+    var fluctuates:Bool {
+        get { steadyAudience != true }
+        set { steadyAudience = !newValue }
     }
+    var audienceLimit:Int { max(0,peak) }
+    var initialAudience:Int { min(audienceLimit,max(0,start)) }
+    var peakTime:Int { max(1,seconds) }
 }
 
 struct LiveMessage:Identifiable {
@@ -322,14 +324,11 @@ struct LiveChat {
 
 extension Page {
     var studio:Bool { liveStudio == true }
-    func arrival(at seconds:Int) -> Spectator? {
-        guard !studio,hideArrivals != true,seconds >= 0,seconds%10 < 4 else { return nil }
-        let window = seconds/10
-        let current = liveCount(seconds)
-        guard current > 0,window == 0 || current > liveCount((window-1)*10) else { return nil }
+    func arrival(at seconds:Int,current:Int) -> Spectator? {
+        guard !studio,hideArrivals != true,current > 0 else { return nil }
         let source = activeStories.first ?? Story()
         let size = min(current,100)
-        let index = (min(2,size-1)+window) % size
+        let index = (min(2,size-1)+seconds/5) % size
         return source.person(index)
     }
 }
@@ -360,8 +359,8 @@ extension LiveChat {
         let text = page.pinText.trimmingCharacters(in:.whitespacesAndNewlines)
         pinned = text.isEmpty ? nil : LiveMessage(text,author:page.username,avatar:page.avatar)
     }
-    mutating func appendEvents(at time:Int,page:Page) {
-        if time % 10 == 0,let guest = page.arrival(at:time) {
+    mutating func appendEvents(at time:Int,page:Page,arrival:Spectator? = nil) {
+        if let guest = arrival {
             add(guest.handle+" entrou",avatar:guest.avatar,joined:true)
         }
         let lines = page.messages
@@ -369,5 +368,73 @@ extension LiveChat {
         let line = lines[(time/page.chatInterval-1) % lines.count]
         let user = LiveMessage(line).user
         add(line,avatar:page.chatAvatar(user))
+    }
+}
+
+// One trajectory per Live. Randomness belongs to the clock, never to a view redraw.
+struct LiveAudience {
+    private(set) var elapsed = -1
+    private(set) var current = 0
+    private(set) var highest = 0
+    private var position = 0.0
+    private var nextDip = 0
+    private var nextNotice = 0
+
+    @discardableResult
+    mutating func advance(to second:Int,page:Page) -> Spectator? {
+        guard second > elapsed else { return nil }
+        let previous = current
+        let oldTime = elapsed
+        let start = page.initialAudience
+        let peak = page.audienceLimit
+        let deadline = page.peakTime
+        let span = Double(peak-start)
+        let progress = min(1,Double(second)/Double(deadline))
+        elapsed = second
+
+        if second == 0 {
+            position = Double(start)
+            nextDip = min(max(2,deadline/2),Int.random(in:3...7))
+        } else if second >= deadline {
+            // Show the exact peak on the first tick that reaches or crosses the deadline.
+            if oldTime < deadline || !page.fluctuates || page.varyAfterPeak != true || peak < 2 {
+                position = Double(peak)
+            } else {
+                let band = max(1,Double(peak)*0.035)
+                let change = max(1,Double(peak)*Double.random(in:0.001...0.007))
+                let direction = position >= Double(peak)-0.5 || Bool.random() ? -1.0 : 1.0
+                position = min(Double(peak),max(Double(peak)-band,position+direction*change))
+            }
+        } else if !page.fluctuates || start == peak {
+            position = Double(start) + floor(span*progress)
+        } else {
+            // Slightly faster at first. Correct drift gradually instead of jumping back after a dip.
+            let trend = Double(start) + span * progress * (1 + 0.32*(1-progress))
+            let rate = span/Double(deadline)
+            let remaining = deadline-second
+            if second-oldTime > 2 || oldTime < 0 {
+                position = trend
+                nextDip = second + Int.random(in:3...7)
+            } else if second >= nextDip && remaining >= 2 && position >= 1 {
+                let churn = position * Double.random(in:0.003...0.014)
+                let loss = max(1,min(churn,rate*1.2 + position*0.002))
+                position -= loss
+                nextDip = second + Int.random(in:4...9)
+            } else if remaining <= 2 {
+                let fraction = 1.0 / Double(remaining+1)
+                position += (Double(peak)-position) * fraction * Double.random(in:0.90...1.10)
+            } else {
+                let slope = rate*(1.32-0.64*progress)
+                let correction = (trend-position-slope)*0.36
+                let gain = slope*Double.random(in:0.46...1.58) + correction
+                position += max(slope*0.12,gain)
+            }
+            position = min(Double(peak-1),max(0,position))
+        }
+        current = max(0,min(peak,Int(position.rounded())))
+        highest = max(highest,current)
+        guard current > previous,second >= nextNotice else { return nil }
+        nextNotice = second + Int.random(in:6...12)
+        return page.arrival(at:second,current:current)
     }
 }

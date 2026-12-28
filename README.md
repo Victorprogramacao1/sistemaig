@@ -1,4 +1,4 @@
-# Social Sim 1.8 · iOS 17+
+# Social Sim 1.9 · iOS 17+
 
 Simulação local com dados fictícios. A câmera fornece uma prévia no aparelho. O aplicativo não publica em redes sociais.
 
@@ -27,3 +27,8 @@ A coluna da direita oferece foto da galeria, microfone visual, câmera, troca de
 A Live inicia com a câmera em tela cheia, o contador ao lado do selo e a barra de comentários com vídeo, perguntas, compartilhamento e coração. As entradas mostram perfis da lista local. Toque nos três pontos e ative Controles do apresentador para acessar as ferramentas laterais. O modo escolhido fica salvo.
 
 O chat sobe automaticamente, com até 50 linhas no histórico da sessão. Arraste para ler mensagens antigas e toque na seta para retomar. Segure um comentário para fixá-lo acima do campo. No menu de três pontos, edite a mensagem inicial fixada e o intervalo entre comentários de 1 a 10 segundos. Apague o texto fixado para abrir sem ele. Os avatares da simulação usam as fotos locais do primeiro Story ativo. Os convites ficam no menu de três pontos.
+
+### Público da Live
+No editor da Live ou no menu de três pontos, defina o público inicial, o pico e o tempo em segundos. Com Oscilação natural ativada por padrão, a contagem cresce com pequenas quedas. Os avisos de entrada acompanham os aumentos. Se o público inicial passar do pico, a sessão começa no limite. O tempo mínimo é de um segundo.
+
+Ao atingir o pico, a contagem fica estável. Se preferir que as entradas e saídas continuem perto do limite, ative Continuar oscilando após o pico. O painel guarda o maior público observado durante a sessão. Desative Oscilação natural para usar o crescimento linear.

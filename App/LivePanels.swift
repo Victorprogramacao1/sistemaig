@@ -10,7 +10,7 @@ struct LivePanelView:View {
     @State private var product = ""
     @State private var price = ""
     @State private var link = ""
-    var count:Int { page.liveCount(room.elapsed) }
+    var count:Int { room.audience.current }
     var shareText:String {
         "Live do Social Sim • "+page.hostName()+(room.url == nil ? "" : "\n"+room.link)
     }
