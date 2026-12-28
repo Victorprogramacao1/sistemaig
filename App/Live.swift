@@ -42,9 +42,16 @@ struct Live: View {
     @State var allowed:Bool?
     @State var began = Date()
     @State var ended:Int?
-    let comments = ["bia_07   Cheguei ❤️","leo_12   Manda um salve pra a galera!","ju.21   Kkkkkkk 😂","dani_32   Todo mundo on!","teo_84   Bora 🔥","isa_18   Boa demais essa página","gui_42   Olha quem apareceu 👏"]
+    let comments:[String]
+    init(start:Int,peak:Int,seconds:Int,comments:[String]) {
+        self.start = start
+        self.peak = max(start,peak)
+        self.seconds = max(1,seconds)
+        self.comments = comments
+    }
     func count(_ t:Int) -> Int {
-        start + (peak-start)*min(t,seconds)/seconds
+        guard t < seconds else { return peak }
+        return start + Int(Double(peak-start)*Double(max(0,t))/Double(seconds))
     }
     var body: some View {
         ZStack {
@@ -70,8 +77,8 @@ struct Live: View {
                             Button("Encerrar") { ended = t }
                         }
                         Spacer()
-                        ForEach(max(0,t-3)...t,id:\.self) { i in
-                            Text(comments[i % comments.count]).font(.subheadline.bold()).shadow(radius:3)
+                        if !comments.isEmpty { ForEach(max(0,t-3)...t,id:\.self) { i in
+                            Text(comments[i % comments.count]).font(.subheadline.bold()).lineLimit(2).shadow(radius:3) }
                         }
                         HStack {
                             Text("Comentários fictícios").font(.caption)

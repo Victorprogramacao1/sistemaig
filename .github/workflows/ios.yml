@@ -7,6 +7,10 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      - name: Test profile editing and migration
+        run: |
+          swiftc App/Model.swift Checks/main.swift -o /tmp/profile-check
+          /tmp/profile-check
       - run: |
           set -eu
           which xcodegen || brew install xcodegen
@@ -15,8 +19,8 @@ jobs:
           mkdir Payload
           cp -R out/Build/Products/Release-iphoneos/Social.app Payload/
           test -x Payload/Social.app/Social
-          zip -qr SocialSim-1.1.0-2.ipa Payload
+          zip -qr SocialSim-1.2.0-3.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: SocialSim-iOS
-          path: SocialSim-1.1.0-2.ipa
+          path: SocialSim-1.2.0-3.ipa

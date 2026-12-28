@@ -1,11 +1,11 @@
-# Social Sim · iOS 17+
+# Social Sim 1.2 · iOS 17+
 
-Simulador local com perfil fictício, Story e live com prévia da câmera. Não transmite nem acessa contas sociais.
+Simulação local com dados fictícios. A câmera fornece uma prévia no aparelho. O aplicativo não publica em redes sociais.
 
-Em **Editar**, personalize o perfil, o avatar, as seis fotos, as contagens e o público da live. Em **Story**, escolha uma foto. As alterações ficam no aparelho.
+## Editor
+Use o menu no canto superior direito para abrir qualquer seção, inclusive se tiver ocultado botões. Toque em uma contagem para editar as métricas. Toque e segure uma capa para editá-la. No editor de publicações, use o controle superior de edição para reordenar ou deslize uma linha para excluir. Os totais são independentes do tamanho da grade.
 
-## Instalação
-Em Actions, abra a execução bem-sucedida de Social Sim iOS e extraia o artefato SocialSim-iOS. Assine e instale o IPA com Sideloadly. Para desenvolver no Mac, execute `xcodegen generate`.
+O editor salva automaticamente. Restaurar o perfil inicial substitui todas as edições após confirmação. A atualização importa os campos e imagens da versão 1.1 no primeiro uso, desde que o contêiner do app seja mantido.
 
-## Teste no iPhone
-Altere os seguidores e as fotos, reabra o app e confira os dados. Configure início 10 e pico 20 em 5 segundos. Alterne as câmeras e encerre após 6 segundos. Confira o pico de 20 no resumo. Teste também com a câmera negada.
+## Compilação
+O GitHub Actions testa a migração e a persistência, gera o projeto com XcodeGen e compila o IPA sem assinatura. Extraia o arquivo de SocialSim-iOS e assine com Sideloadly antes de instalar. O pacote público usa o perfil de demonstração.
