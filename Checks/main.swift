@@ -61,3 +61,11 @@ let encoded = try JSONEncoder().encode(p)
 let decoded = try JSONDecoder().decode(Page.self,from:encoded)
 precondition(decoded == p && decoded.stories[0].metrics.unique == 100)
 print("Collection and insight tests passed")
+var large = Story()
+large.reach = 9_999_999_999
+precondition(large.nextLimit(0) == 100 && large.nextLimit(100) == 200)
+precondition(large.nextLimit(large.reach-3) == large.reach)
+precondition(!large.person(large.reach-1).handle.isEmpty)
+large.reach = 0
+precondition(large.nextLimit(100) == 0)
+print("Large audience tests passed")

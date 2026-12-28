@@ -15,6 +15,7 @@ struct StoryHub:View {
     @State private var confirm = false
     @State private var more = false
     @State private var amount = 100
+    @State private var limit = 100
     @State private var atTop = true
     @State private var opening = false
     @GestureState private var slide:CGFloat = 0
@@ -149,6 +150,7 @@ struct StoryHub:View {
         }.foregroundStyle(Color(red:0.04,green:0.055,blue:0.07))
             .background(Color.white)
             .task(id:story.id) {
+                limit = 100
                 opening = true
                 do { try await Task.sleep(for:.milliseconds(260)) } catch { return }
                 withAnimation(.easeOut(duration:0.18)) { opening = false }
@@ -186,7 +188,7 @@ struct StoryHub:View {
         let center = position
         return HStack(spacing:5*s) {
             ForEach(items) { story in
-                let active = items[center].id == story.id
+                let active = items.indices.contains(center) && items[center].id == story.id
                 Button {
                     if active { show(false) }
                     else { withAnimation(.snappy) { selected = story.id } }
@@ -238,8 +240,13 @@ struct StoryHub:View {
                 }.frame(height:72*s)
             }
             Text("Quem viu este story").font(.system(size:16*s,weight:.bold)).padding(.top,15*s).frame(height:45*s)
-            ForEach(0..<story.reach,id:\.self) { j in
+            ForEach(0..<min(limit,story.reach),id:\.self) { j in
                 GuestRow(person:story.person(j),s:s,open:{ modal = .guest(j) },message:{ modal = .message(j) })
+            }
+            if limit < story.reach {
+                Color.clear.frame(height:4).id(limit).onAppear {
+                    limit = story.nextLimit(limit)
+                }
             }
             Button("Adicionar pessoa") {
                 if let i = index {

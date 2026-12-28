@@ -214,3 +214,9 @@ extension Optional where Wrapped == Bool {
         set { self = newValue }
     }
 }
+
+extension Story {
+    func nextLimit(_ shown:Int) -> Int {
+        min(max(0,reach),max(0,shown)+100)
+    }
+}
