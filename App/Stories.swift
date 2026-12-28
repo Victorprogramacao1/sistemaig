@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum StoryPanel:Identifiable {
     case edit,guest(Int),message(Int),boost,info,mention,note,comments,share
@@ -330,12 +331,17 @@ struct Thumb:View {
     let active:Bool
     let s:CGFloat
     var body:some View {
-        Photo(key:story.image).frame(width:(active ? 72 : 56)*s,height:(active ? 128 : 99.5)*s)
+        let title = story.thumbnailCount
+        let font = UIFont.systemFont(ofSize:12*s,weight:.regular)
+        let measured = (title as NSString).size(withAttributes:[.font:font]).width
+        let layout = StoryBadgeLayout(measured:measured,scale:s)
+        return Photo(key:story.image).frame(width:(active ? 72 : 56)*s,height:(active ? 128 : 99.5)*s)
             .clipped().overlay(alignment:.bottom) {
                 HStack(spacing:1.5*s) {
                     StorySymbol.audience.icon(12*s,stroke:2.15)
-                    Text(story.thumbnailCount).font(.system(size:12*s,weight:.regular))
-                        .lineLimit(1)
+                    Text(title).font(Font(font)).lineLimit(1).fixedSize()
+                        .scaleEffect(x:layout.horizontalScale,y:1)
+                        .frame(width:layout.width)
                 }.fixedSize().foregroundStyle(.white).frame(height:18*s).padding(.bottom,0.5*s)
                     .frame(width:(active ? 72 : 56)*s,height:30*s,alignment:.bottom)
                     .background(LinearGradient(colors:[.clear,.black.opacity(0.29)],startPoint:.top,endPoint:.bottom))

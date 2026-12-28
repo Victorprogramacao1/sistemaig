@@ -132,6 +132,18 @@ struct Spectator:Codable,Equatable {
     var liked = false
     var message = ""
 }
+// Both thumbnails reserve identical space for the icon, gap and side margins.
+// Keep the baseline and point size fixed even when several wide digits occur in a row.
+struct StoryBadgeLayout {
+    let width:CGFloat
+    let horizontalScale:CGFloat
+    init(measured:CGFloat,scale:CGFloat) {
+        let intrinsic = max(1,measured.rounded(.up))
+        width = min(40*scale,intrinsic)
+        horizontalScale = width/intrinsic
+    }
+}
+
 struct Story:Codable,Identifiable,Equatable {
     var id = UUID()
     var image = "", caption = ""

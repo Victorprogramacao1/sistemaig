@@ -291,9 +291,11 @@ for width:CGFloat in [375,390,430] {
     for amount in [409,428,5800,16054,88888,99999,100000,999499,999500,1500000] {
         previewStory.reach = amount
         let textWidth = (previewStory.thumbnailCount as NSString).size(withAttributes:[.font:font]).width
-        let totalWidth = 13.5*scale+textWidth
-        if width == 430 { print("Badge width",previewStory.thumbnailCount,totalWidth) }
-        precondition(totalWidth <= 56*scale)
+        let layout = StoryBadgeLayout(measured:textWidth,scale:scale)
+        let totalWidth = 13.5*scale + layout.width
+        if width == 430 { print("Badge width",previewStory.thumbnailCount,totalWidth,layout.horizontalScale) }
+        precondition(totalWidth <= 56*scale && layout.horizontalScale >= 0.80, "Badge overflow at \(amount), \(width), \(textWidth)")
+        if amount <= 5800 { precondition(layout.horizontalScale == 1) }
     }
 }
 print("Story badge width tests passed")
