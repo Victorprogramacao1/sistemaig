@@ -109,3 +109,31 @@ for (a,b) in [(0,0),(1,0),(1,99),(9999999999,0),(69,69),(2000,54)] {
     }
 }
 print("Story distribution tests passed")
+
+var host = Page()
+var privateSeed = seed
+privateSeed.liveName = "Teste de título"
+host.name = seed.name
+host.handle = seed.handle
+precondition(host.hostName(seed:privateSeed) == "Teste de título")
+host.name = "Nome editado"
+precondition(host.hostName(seed:privateSeed) == "Nome editado")
+host.liveName = " Canal "
+precondition(host.hostName(seed:nil) == "Canal")
+precondition(host.displayBadge == "Ao vivo")
+host.displayBadge = "LIVE"
+host.start = 20
+host.peak = 100
+host.seconds = 4
+precondition(host.liveCount(-1) == 20 && host.liveCount(2) == 60 && host.liveCount(5) == 100)
+let hostData = try JSONEncoder().encode(host)
+let hostCopy = try JSONDecoder().decode(Page.self,from:hostData)
+precondition(hostCopy == host && hostCopy.displayBadge == "LIVE")
+var liveChat = LiveChat()
+liveChat.add("  ")
+liveChat.add("teste   Olá mundo")
+precondition(liveChat.sent == 1 && liveChat.rows.first?.text == "Olá mundo")
+liveChat.pinned = liveChat.rows.first
+for i in 0..<60 { liveChat.add("Mensagem \(i)",author:"Canal") }
+precondition(liveChat.rows.count == 50 && liveChat.pinned?.user == "teste" && liveChat.rows.last?.host == true)
+print("Live tests passed")

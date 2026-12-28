@@ -5,6 +5,7 @@ struct Template: Decodable {
     let posts, followers, following, views: Int
     var collection:[Story]?
     var previousNote:String?
+    var liveName:String?
     var previousViews:[Int]?
     var captions: [String]?
     var storyCounts:[Int]?
@@ -47,6 +48,7 @@ struct Page: Codable, Equatable {
     var automaticViews:Bool?, syncStoryPeople:Bool?
     var stories = [Story]()
     var keys:[String] { items.map(\.image)+[avatar]+stories.flatMap { $0.keys } }
+    var liveName:String?, liveBadge:String?, liveFront:Bool?
     var start = 10, peak = 5000, seconds = 60
     var chat = "bia_07   Cheguei ❤️\nleo_12   Manda um salve pra galera!\nju.21   Kkkkkkk 😂\ndani_32   Todo mundo on!\nteo_84   Bora 🔥\nisa_18   Boa demais essa página\ngui_42   Olha quem apareceu 👏"
     var items = [Entry]()
@@ -263,5 +265,51 @@ extension Page {
         let linked = autoViews && active.count >= 3 && stories[index].archived != true
         assignViews(max(0,value),at:index,linked:linked)
         if linked && (index == active.first || index == active.last) { distributeViews() }
+    }
+}
+
+extension Page {
+    func hostName(seed:Template? = Template.embedded) -> String {
+        let overrideName = liveName?.trimmingCharacters(in:.whitespacesAndNewlines)
+        if let overrideName,!overrideName.isEmpty { return overrideName }
+        if let seed,seed.name == name,seed.handle == username,
+           let title = seed.liveName,!title.isEmpty { return title }
+        return name.isEmpty ? username : name
+    }
+    var displayBadge:String {
+        get { liveBadge == "LIVE" ? "LIVE" : "Ao vivo" }
+        set { liveBadge = newValue }
+    }
+    func liveCount(_ elapsed:Int) -> Int {
+        let target = max(start,peak)
+        let duration = max(1,seconds)
+        guard elapsed < duration else { return target }
+        return start + Int(Double(target-start)*Double(max(0,elapsed))/Double(duration))
+    }
+}
+
+struct LiveMessage:Identifiable {
+    let id = UUID()
+    let user:String
+    let text:String
+    let host:Bool
+    init(_ line:String,author:String? = nil) {
+        host = author != nil
+        let parts = line.split(maxSplits:1,whereSeparator:{ $0.isWhitespace })
+        user = author ?? (parts.count == 2 ? String(parts[0]) : "")
+        text = (host || parts.count < 2) ? line : String(parts[1]).trimmingCharacters(in:.whitespaces)
+    }
+}
+
+struct LiveChat {
+    var rows:[LiveMessage] = []
+    var pinned:LiveMessage?
+    var sent = 0
+    mutating func add(_ line:String,author:String? = nil) {
+        let clean = line.trimmingCharacters(in:.whitespacesAndNewlines)
+        guard !clean.isEmpty else { return }
+        rows.append(LiveMessage(clean,author:author))
+        if rows.count > 50 { rows.removeFirst(rows.count-50) }
+        sent += 1
     }
 }

@@ -129,7 +129,7 @@ struct Profile:View {
                 switch page {
                 case .settings(let panel): Editor(p:$store.page,panel:panel)
                 case .entry(let id): PostEditor(p:$store.page,id:id)
-                case .live: Live(start:p.start,peak:p.peak,seconds:p.seconds,comments:p.messages)
+                case .live: Live(page:$store.page)
                 case .story: StoryHub(p:$store.page)
                 case .post(let id): Viewer(p:$store.page,id:id)
                 }

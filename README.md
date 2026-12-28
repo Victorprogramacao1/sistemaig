@@ -1,4 +1,4 @@
-# Social Sim 1.5 · iOS 17+
+# Social Sim 1.6 · iOS 17+
 
 Simulação local com dados fictícios. A câmera fornece uma prévia no aparelho. O aplicativo não publica em redes sociais.
 
@@ -17,3 +17,8 @@ Toque no avatar para ver a sequência de Stories. Segure para pausar ou toque na
 Com pelo menos três Stories ativos, o editor mostra os campos Primeiro Story e Último Story. Alterar as visualizações em uma dessas pontas atualiza os valores intermediários por interpolação linear, com arredondamento para o inteiro mais próximo. A ordem é a do carrossel. Stories arquivados ficam de fora. O recálculo desliga o acréscimo temporizado de uma pessoa para manter os números definidos.
 
 A opção de igualar pessoas e visualizadores é desligada por padrão. Ative e recalcule se quiser as mesmas contagens nas miniaturas e no relatório. Depois de organizar as capas, use Recalcular sequência para distribuir na nova ordem. Desative Calcular intermediários para editar os extremos de forma independente.
+
+## Live
+A contagem de três segundos pode ser cancelada. A Live abre na câmera traseira por padrão. O menu do perfil permite mudar a câmera inicial, o nome e o selo. Toque no nome ou nos três pontos para editar durante a sessão. Toque no selo para ver o público local. Mantenha um comentário pressionado para fixá-lo ou removê-lo.
+
+A coluna da direita oferece foto da galeria, microfone visual, câmera, troca de lente, reações, filtros, link e cartão de produto. Toque novamente no ícone da foto para voltar à câmera. A barra inferior oferece comentários, tela dividida com avatar, convites locais, perguntas e compartilhamento de texto pelo sistema. O aviso inicial e os convites são simulados. O app não capta áudio, não grava a câmera e não envia uma transmissão.

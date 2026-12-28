@@ -187,12 +187,26 @@ struct Editor: View {
         StoryList(p:$p)
     }
     var live:some View {
+        LiveSettings(page:$p)
+    }
+}
+
+struct LiveSettings:View {
+    @Binding var page:Page
+    var body:some View {
         Section("Live") {
-            CountField("Público inicial",$p.start)
-            CountField("Pico de pessoas",$p.peak)
-            CountField("Segundos até o pico",$p.seconds)
-            if p.peak < p.start || p.seconds == 0 { Text("A live usará pelo menos o público inicial e um segundo de duração até o pico.").foregroundStyle(.orange) }
-            Line("Comentários • um por linha. Apague todos para ocultar.",$p.chat)
+            Line("Nome na Live • vazio usa o perfil",$page.liveName.textValue)
+            LabeledContent("Exibição",value:page.hostName())
+            Picker("Selo",selection:$page.displayBadge) {
+                Text("Ao vivo").tag("Ao vivo")
+                Text("LIVE").tag("LIVE")
+            }
+            Toggle("Iniciar com a câmera frontal",isOn:$page.liveFront.flag)
+            CountField("Público inicial",$page.start)
+            CountField("Pico de pessoas",$page.peak)
+            CountField("Segundos até o pico",$page.seconds)
+            if page.peak < page.start || page.seconds == 0 { Text("A live usará pelo menos o público inicial e um segundo de duração até o pico.").foregroundStyle(.orange) }
+            Line("Comentários • um por linha. Apague todos para ocultar.",$page.chat)
         }
     }
 }
