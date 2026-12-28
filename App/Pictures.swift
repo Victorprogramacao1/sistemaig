@@ -4,11 +4,11 @@ import PhotosUI
 struct Pictures {
     var images = [Int: UIImage]()
     static func url(_ slot: Int) -> URL {
-        URL.documentsDirectory.appending(path: "image-\(slot).jpg")
+        URL.documentsDirectory.appending(path: "\(Template.prefix)image-\(slot).jpg")
     }
     init() {
         for i in 0...6 {
-            images[i] = UIImage(contentsOfFile: Self.url(i).path)
+            images[i] = UIImage(contentsOfFile: Self.url(i).path) ?? Template.artwork[i]
         }
     }
     func image(_ slot: Int) -> Image {

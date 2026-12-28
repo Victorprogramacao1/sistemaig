@@ -21,85 +21,145 @@ enum Screen: Int, Identifiable {
 }
 struct Profile: View {
     @State var pictures = Pictures()
-    @AppStorage("handle") var handle = "diario.demo"
-    @AppStorage("name") var name = "Diário de Viagem"
-    @AppStorage("bio") var bio = "Fotos e histórias pelo caminho 🌎"
-    @AppStorage("posts") var posts = 6
-    @AppStorage("followers") var followers = 25000
-    @AppStorage("following") var following = 120
-    @AppStorage("views") var views = 100000
+    @AppStorage(Template.prefix + "handle") var handle = Template.shared.handle
+    @AppStorage(Template.prefix + "name") var name = Template.shared.name
+    @AppStorage(Template.prefix + "bio") var bio = Template.shared.bio
+    @AppStorage(Template.prefix + "posts") var posts = Template.shared.posts
+    @AppStorage(Template.prefix + "followers") var followers = Template.shared.followers
+    @AppStorage(Template.prefix + "following") var following = Template.shared.following
+    @AppStorage(Template.prefix + "views") var views = Template.shared.views
     @AppStorage("storyViews") var storyViews = 3000
     @AppStorage("start") var start = 10
     @AppStorage("peak") var peak = 5000
     @AppStorage("seconds") var seconds = 60
+    @AppStorage(Template.prefix + "note") var note = Template.shared.note
     @State var screen: Screen?
     @State var selected = 0
     @State var picker: PhotosPickerItem?
     @State var photo: UIImage?
     @State var error = false
     let file = URL.documentsDirectory.appending(path:"story.jpg")
-    func stat(_ n:Int,_ label:String) -> some View {
-        VStack(alignment:.leading, spacing:1) {
-            Text(short(n)).font(.headline)
-            Text(label).font(.subheadline)
-        }.lineLimit(1).minimumScaleFactor(0.6)
-    }
-    var body: some View {
-        ScrollView {
-            VStack(alignment:.leading,spacing:13) {
-                HStack {
-                    Button { screen = .story } label: { Image(systemName:"plus").font(.title2) }
-                    Spacer()
-                    Text(handle).bold().lineLimit(1)
-                    Image(systemName:"chevron.down").font(.caption)
-                    Circle().fill(.red).frame(width:7,height:7)
-                    Spacer()
-                    Button { screen = .settings } label: { Image(systemName:"line.3.horizontal").font(.title2) }
-                }
-                HStack(spacing:16) {
-                    Button { screen = .story } label: {
-                        pictures.image(0).resizable().scaledToFill().frame(width:80,height:80).clipShape(Circle())
-                            .padding(4).overlay(Circle().stroke(photo == nil ? Color.gray.opacity(0.3) : .pink,lineWidth:3))
+    let preset = Template.shared
+    @State var tab = 0
+    @State var create = false
+    @State var menu = false
+    @State var notice = false
+    @State var search = false
+    @State var query = ""
+    let symbols = ["square.grid.3x3.fill","crown","play.rectangle","arrow.2.squarepath","person.crop.square"]
+    let titles = ["Publicações","Assinatura","Reels","Republicações","Marcações"]
+    func tabs(_ s:CGFloat) -> some View {
+        HStack(spacing:0) {
+            ForEach(0..<5,id:\.self) { i in
+                Button { tab = i } label: {
+                    let x = i*142
+                    Region(x,705,i == 4 ? 141 : 142,79,titles[i],original:tab == 0) {
+                        Image(systemName:symbols[i]).font(.system(size:34*s,weight:.medium))
+                            .foregroundStyle(i == tab ? Color.black : Color.gray)
+                            .frame(width:105*s,height:77*s)
+                            .overlay(alignment:.bottom) {
+                                if tab == i { Rectangle().frame(height:3*s) }
+                            }
                     }
-                    VStack(alignment:.leading,spacing:8) {
-                        Text(name).font(.subheadline.bold())
-                        HStack {
-                            stat(posts,"posts")
-                            Spacer()
-                            stat(followers,"seguidores")
-                            Spacer()
-                            stat(following,"seguindo")
+                }.accessibilityAddTraits(tab == i ? .isSelected : [])
+            }
+        }
+    }
+    func feed(_ s:CGFloat) -> some View {
+        VStack(spacing:0) {
+            if tab == 0 || tab == 2 {
+                ForEach(0..<2,id:\.self) { row in
+                    HStack(spacing:2*s) {
+                        ForEach(0..<3,id:\.self) { col in
+                            tile(row*3+col,s,row == 0 ? 314 : 313)
                         }
                     }
+                    if row == 0 { Color.white.frame(height:2*s) }
                 }
-                Text(bio).font(.subheadline)
-                Text("@"+handle).font(.caption.bold()).padding(7).overlay(Capsule().stroke(.gray.opacity(0.3)))
-                VStack(alignment:.leading,spacing:2) {
-                    Text("Seu painel").bold()
-                    Text("\(short(views)) visualizações nos últimos 30 dias.").foregroundStyle(.secondary)
-                }.font(.subheadline).padding(12).frame(maxWidth:.infinity,alignment:.leading).background(.gray.opacity(0.12),in:RoundedRectangle(cornerRadius:12))
-                HStack {
-                    Button("Editar") { screen = .settings }.frame(maxWidth:.infinity)
-                    Button("Story") { screen = .story }.frame(maxWidth:.infinity)
-                    Button("Ao vivo") { screen = .live }.frame(maxWidth:.infinity).foregroundStyle(.pink)
-                }.font(.subheadline.bold()).buttonStyle(.bordered)
-            }.padding()
-            Label("Publicações",systemImage:"square.grid.3x3.fill").font(.footnote.bold())
-            LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:1),count:3),spacing:1) {
-                ForEach(0..<6) { i in
-                    Button { selected = i; screen = pictures.images[i+1] == nil ? .settings : .post } label: {
-                        Rectangle().fill(.gray.opacity(0.12)).aspectRatio(0.75,contentMode:.fit)
-                            .overlay {
-                                if let pic = pictures.images[i+1] {
-                                    Image(uiImage:pic).resizable().scaledToFill()
-                                } else { Image(systemName:"photo.badge.plus").foregroundStyle(.secondary) }
-                            }.clipped()
-                    }
+                if let strip = Template.strip {
+                    VStack(spacing:0) {
+                        HStack(spacing:0) {
+                            Color.white.frame(width:474*s)
+                            Color.black.frame(width:235*s)
+                        }.frame(height:85*s)
+                        Image(uiImage:strip).resizable().frame(width:709*s,height:36*s)
+                    }.padding(.top,2*s).clipped().accessibilityHidden(true)
                 }
+            } else {
+                ContentUnavailableView(titles[tab],systemImage:symbols[tab],
+                                       description:Text("Nenhum conteúdo nesta simulação."))
+                    .frame(height:400*s)
             }
-        }.tint(.primary)
-        .safeAreaInset(edge:.bottom) {
-            Text("SIMULAÇÃO LOCAL").font(.caption2.bold()).tracking(2).padding(10).frame(maxWidth:.infinity).background(.regularMaterial)
+        }
+    }
+    func tile(_ i:Int,_ s:CGFloat,_ h:CGFloat) -> some View {
+        Button {
+            selected = i
+            screen = pictures.images[i+1] == nil ? .settings : .post
+        } label: {
+            panelColor.frame(width:235*s,height:h*s)
+                .overlay {
+                    if let pic = pictures.images[i+1] {
+                        Image(uiImage:pic).resizable().scaledToFill()
+                    } else { Image(systemName:"photo.badge.plus").foregroundStyle(.secondary) }
+                }.clipped().contentShape(Rectangle())
+        }.accessibilityLabel("Publicação \(i+1)")
+    }
+    func home(_ s:CGFloat) -> some View {
+        ScrollViewReader { proxy in
+            ZStack(alignment:.bottom) {
+                ScrollView(showsIndicators:false) {
+                    VStack(spacing:0) {
+                        top(s).id("start")
+                        identity(s)
+                        details(s)
+                        tabs(s).id("tabs")
+                        feed(s)
+                    }.padding(.bottom,145*s)
+                }
+                Dock(s:s,pictures:pictures) { index in
+                    switch index {
+                    case 1: tab = 2; proxy.scrollTo("tabs",anchor:.top)
+                    case 2: notice = true
+                    case 3: search = true
+                    default: tab = 0; proxy.scrollTo("start",anchor:.top)
+                    }
+                }.padding(.bottom,37*s)
+            }
+        }
+        .environment(\.profileScale,s)
+        .buttonStyle(.plain).tint(.black).foregroundStyle(.black)
+    }
+    var body: some View {
+        GeometryReader { geo in
+            home(geo.size.width / 709)
+        }
+        .ignoresSafeArea(.container,edges:.bottom)
+        .background(Color.white.ignoresSafeArea())
+        .preferredColorScheme(.light)
+        .confirmationDialog("Criar na simulação",isPresented:$create,titleVisibility:.visible) {
+            Button("Story") { screen = .story }
+            Button("Ao vivo") { screen = .live }
+            Button("Editar publicações") { screen = .settings }
+        }
+        .confirmationDialog("Simulação local",isPresented:$menu,titleVisibility:.visible) {
+            Button("Editar perfil e métricas") { screen = .settings }
+            Button("Abrir Story") { screen = .story }
+            Button("Iniciar live simulada") { screen = .live }
+        }
+        .alert("Mensagens",isPresented:$notice) { Button("OK") {} }
+            message: { Text("Nenhuma conversa nesta simulação local.") }
+        .sheet(isPresented:$search) {
+            NavigationStack {
+                List {
+                    if query.isEmpty || (handle+" "+name).localizedCaseInsensitiveContains(query) {
+                        Button { search = false; tab = 0 } label: {
+                            Label("@"+handle,systemImage:"person.circle")
+                        }
+                    } else { Text("Nenhum perfil encontrado") }
+                }.searchable(text:$query,prompt:"Buscar no aparelho").navigationTitle("Pesquisar")
+                    .toolbar { Button("Fechar") { search = false } }
+            }
         }
         .onAppear { photo = UIImage(contentsOfFile:file.path) }
         .fullScreenCover(item:$screen) { page in
@@ -159,6 +219,7 @@ struct Profile: View {
                     TextField("Usuário",text:$handle).textInputAutocapitalization(.never)
                     TextField("Nome",text:$name)
                     TextField("Bio",text:$bio,axis:.vertical)
+                    TextField("Nota",text:$note)
                     field("Posts",$posts)
                     field("Seguidores",$followers)
                     field("Seguindo",$following)
