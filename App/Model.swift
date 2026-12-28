@@ -3,6 +3,9 @@ import Foundation
 struct Template: Decodable {
     let handle, name, bio, note: String
     let posts, followers, following, views: Int
+    var collection:[Story]?
+    var previousNote:String?
+    var previousViews:[Int]?
     var captions: [String]?
     var storyCounts:[Int]?
     var audienceRatio:Double?
@@ -40,6 +43,7 @@ struct Page: Codable, Equatable {
     var panel = "Seu painel", metric = "visualizações", period = "nos últimos 30 dias."
     var add = "Adicionar", edit = "Editar", share = "Compartilhar perfil", subscription = "Assinatura"
     var shareText = ""
+    var hasCollection:Bool?, badge:Bool?
     var stories = [Story]()
     var keys:[String] { items.map(\.image)+[avatar]+stories.flatMap { $0.keys } }
     var start = 10, peak = 5000, seconds = 60
@@ -109,6 +113,7 @@ struct Page: Codable, Equatable {
             }
             p.items.append(entry)
         }
+        p.installCollection(seed)
         return p
     }
 }
@@ -117,6 +122,7 @@ struct Spectator:Codable,Equatable {
     var handle:String
     var avatar = ""
     var ring = false
+    var online:Bool?, verified:Bool?
     var liked = false
     var message = ""
 }
@@ -126,9 +132,16 @@ struct Story:Codable,Identifiable,Equatable {
     var reach = 0, views = 0, interactions = 0, activity = 0
     var likes = 0, replies = 0, shared = 0
     var share = 90.0
+    var stats:StoryStats?
+    var metrics:StoryStats {
+        get { stats ?? StoryStats() }
+        set { stats = newValue }
+    }
+    var archived:Bool?, movie:String?, age:String?, mention:String?, note:String?
+    var growth:Int?, seconds:Int?
     var featured = false
     var people = [String:Spectator]()
-    var keys:[String] { [image]+people.values.map(\.avatar) }
+    var keys:[String] { [image,movie ?? ""]+people.values.map(\.avatar) }
     func person(_ i:Int) -> Spectator {
         if let custom = people[String(i)] { return custom }
         let names = ["bia","leo","mari","isa","rafa","lu","pedro","ana","joao","ju","bruno","vivi","lara","carol","cris","enzo","arthur","nina","duda","igor","ali","rosa","alice","caio"]
@@ -147,5 +160,57 @@ struct Story:Codable,Identifiable,Equatable {
         let added = max(0,count)
         reach += added
         views += added
+    }
+}
+
+struct StoryStats: Codable,Equatable {
+    var unique:Int?
+    var interactionShare = 100.0
+    var sticker = "", taps = 0
+    var forward = 0, next = 0, exits = 0, back = 0
+    var gained = 0, visits:Int?
+    var men = 50.0
+    var countries = "Brasil 90\nPortugal 10"
+    var ages = "13–17 5\n18–24 30\n25–34 35\n35–44 20\n45+ 10"
+    var navigation:Int { forward + next + exits + back }
+    func groups(_ tab:Int) -> [(String,Double)] {
+        if tab == 0 { return [("Homens",men),("Mulheres",100-men)] }
+        return (tab == 1 ? countries : ages).components(separatedBy:.newlines).compactMap { line in
+            let parts = line.split(separator:" ")
+            guard parts.count > 1,let last = parts.last,
+                  let n = Double(last.replacingOccurrences(of:",",with:".").replacingOccurrences(of:"%",with:"")),
+                  n.isFinite,n >= 0,n <= 100 else { return nil }
+            return (parts.dropLast().joined(separator:" "),n)
+        }
+    }
+}
+extension Page {
+    var activeStories:[Story] { stories.filter { $0.archived != true } }
+    mutating func installCollection(_ seed:Template) {
+        guard hasCollection != true,let collection = seed.collection,!collection.isEmpty else { return }
+        for i in stories.indices where stories[i].image.hasPrefix("story:") { stories[i].archived = true }
+        stories.insert(contentsOf:collection,at:0)
+        hasCollection = true
+        if note == seed.previousNote { note = seed.note }
+        if let previous = seed.previousViews,let current = seed.impressions {
+            for i in items.indices {
+                let key = items[i].image
+                guard key.hasPrefix("sample:"),let slot = Int(key.dropFirst(7)),previous.indices.contains(slot-1),
+                      current.indices.contains(slot-1),items[i].views == previous[slot-1] else { continue }
+                items[i].views = current[slot-1]
+            }
+        }
+    }
+}
+extension Optional where Wrapped == String {
+    var textValue:String {
+        get { self ?? "" }
+        set { self = newValue }
+    }
+}
+extension Optional where Wrapped == Bool {
+    var flag:Bool {
+        get { self ?? false }
+        set { self = newValue }
     }
 }

@@ -152,6 +152,7 @@ struct Editor: View {
         }
         Section("Indicadores") {
             Toggle("Pontos de notificação",isOn:$p.dots)
+            Toggle("Selo ao lado do nome",isOn:Binding(get:{ p.badge ?? p.hasCollection ?? false },set:{ p.badge = $0 }))
             Toggle("Anel colorido no perfil",isOn:$p.ring)
             Toggle("Mostrar conta vinculada",isOn:$p.showThread)
             Toggle("Mostrar nota",isOn:$p.showNote)

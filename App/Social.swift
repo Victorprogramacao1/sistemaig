@@ -26,6 +26,7 @@ struct Profile:View {
     @State var menu = false
     @State var notice = false
     @State var search = false
+    @State var timeline = false
     @State var query = ""
     let symbols = ["square.grid.3x3.fill","crown","play.rectangle","arrow.2.squarepath","person.crop.square"]
     let titles = ["Publicações","Assinatura","Reels","Republicações","Marcações"]
@@ -73,6 +74,7 @@ struct Profile:View {
         ScrollViewReader { proxy in
             ZStack(alignment:.bottom) {
                 ScrollView(showsIndicators:false) {
+                    if timeline { stream(s) } else {
                     VStack(spacing:0) {
                         top(s).id("start")
                         identity(s)
@@ -80,13 +82,15 @@ struct Profile:View {
                         tabs(s).id("tabs")
                         feed(s)
                     }.padding(.bottom,145*s)
-                }
-                Dock(s:s,page:p) { index in
+                    }
+                }.id(timeline)
+                Dock(s:s,page:p,stream:timeline) { index in
                     switch index {
-                    case 1: tab = 2; proxy.scrollTo("tabs",anchor:.top)
+                    case 0: timeline = true
+                    case 1: timeline = false; tab = 2; proxy.scrollTo("tabs",anchor:.top)
                     case 2: notice = true
                     case 3: search = true
-                    default: tab = 0; proxy.scrollTo("start",anchor:.top)
+                    default: timeline = false; tab = 0; proxy.scrollTo("start",anchor:.top)
                     }
                 }.padding(.bottom,37*s)
             }
@@ -98,7 +102,7 @@ struct Profile:View {
             .background(Color.white.ignoresSafeArea()).preferredColorScheme(.light)
             .confirmationDialog("Criar na simulação",isPresented:$create,titleVisibility:.visible) {
                 Button("Nova publicação") { addEntry() }
-                Button("Story") { screen = .story }
+                Button("Story") { edit(.story) }
                 Button("Ao vivo") { screen = .live }
                 Button("Organizar publicações") { edit(.grid) }
             }
@@ -115,7 +119,7 @@ struct Profile:View {
                 NavigationStack {
                     List {
                         if query.isEmpty || (p.username+" "+p.name).localizedCaseInsensitiveContains(query) {
-                            Button { search = false; tab = 0 } label: { Label("@"+p.username,systemImage:"person.circle") }
+                            Button { search = false; timeline = false; tab = 0 } label: { Label("@"+p.username,systemImage:"person.circle") }
                         } else { Text("Nenhum perfil encontrado") }
                     }.searchable(text:$query,prompt:"Buscar no aparelho").navigationTitle("Pesquisar")
                         .toolbar { Button("Fechar") { search = false } }
@@ -130,5 +134,56 @@ struct Profile:View {
                 case .post(let id): Viewer(p:$store.page,id:id)
                 }
             }
+    }
+}
+
+extension Profile {
+    func stream(_ s:CGFloat) -> some View {
+        LazyVStack(spacing:0) {
+            HStack {
+                Button { create = true } label: { Image(systemName:"plus") }
+                Spacer()
+                Text("Social Sim").font(.system(size:37*s,weight:.bold,design:.serif)).italic()
+                Spacer()
+                Button { screen = .story } label: { Image(systemName:"heart") }
+            }.padding(.horizontal,32*s).frame(height:80*s).font(.system(size:35*s))
+            ScrollView(.horizontal,showsIndicators:false) {
+                HStack(spacing:16*s) {
+                    bubble("Seu story",p.avatar,true,s) { screen = .story }
+                    if let first = p.activeStories.first {
+                        ForEach(0..<min(first.reach,10),id:\.self) { i in
+                            let guest = first.person(i)
+                            bubble(guest.handle,guest.avatar,false,s) { screen = .story }
+                        }
+                    }
+                }.padding(.horizontal,10*s).padding(.vertical,12*s)
+            }
+            ForEach(p.items) { post in
+                HStack {
+                    Button { timeline = false } label: {
+                        Photo(key:p.avatar,person:true).frame(width:54*s,height:54*s).clipShape(Circle())
+                        Text(p.username).font(.system(size:24*s,weight:.semibold))
+                    }
+                    Spacer()
+                    Button { screen = .entry(post.id) } label: { Image(systemName:"ellipsis") }
+                }.padding(18*s)
+                Button { screen = .post(post.id) } label: {
+                    Cover(item:post,s:s*3,views:p.formatted(post.views))
+                }.clipped()
+                if !post.caption.isEmpty { Text(post.caption).frame(maxWidth:.infinity,alignment:.leading).padding() }
+            }
+        }.padding(.bottom,148*s)
+    }
+    func bubble(_ name:String,_ key:String,_ own:Bool,_ s:CGFloat,_ action:@escaping ()->Void) -> some View {
+        Button(action:action) {
+            VStack(spacing:10*s) {
+                Photo(key:key,person:true).frame(width:127*s,height:127*s).clipShape(Circle())
+                    .padding(8*s).overlay(Circle().stroke(own ? Color.gray.opacity(0.3) : .pink,lineWidth:5*s))
+                    .overlay(alignment:.bottomTrailing) {
+                        if own { Image(systemName:"plus.circle.fill").font(.system(size:39*s)).foregroundStyle(.white,.black) }
+                    }
+                Text(name).font(.system(size:20*s)).lineLimit(1)
+            }.frame(width:149*s)
+        }
     }
 }

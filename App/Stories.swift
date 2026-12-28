@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum StoryPanel:Identifiable {
-    case edit,preview,guest(Int),boost,info
+    case edit,guest(Int),message(Int),boost,info,mention,note,share
     var id:String { String(describing:self) }
 }
 
@@ -10,12 +10,21 @@ struct StoryHub:View {
     @Environment(\.dismiss) var dismiss
     @State private var selected:UUID?
     @State private var audience = false
+    @State private var activity = false
     @State private var modal:StoryPanel?
     @State private var confirm = false
-    @State private var limit = 50
+    @State private var more = false
     @State private var amount = 100
+    @State private var atTop = true
+    @State private var opening = false
+    @GestureState private var slide:CGFloat = 0
+    let blue = Color(red:0.24,green:0.29,blue:1)
+    let background = Color(red:0.93,green:0.94,blue:0.955)
+    var list:[Story] { p.activeStories }
+    var position:Int { list.firstIndex { $0.id == selected } ?? 0 }
     var index:Int? {
-        p.stories.firstIndex { $0.id == selected } ?? p.stories.indices.last
+        let id = list.first(where: { $0.id == selected })?.id ?? list.first?.id
+        return p.stories.firstIndex { $0.id == id }
     }
     func add() {
         let story = Story()
@@ -23,143 +32,236 @@ struct StoryHub:View {
         selected = story.id
         modal = .edit
     }
+    func show(_ value:Bool) {
+        withAnimation(.easeInOut(duration:0.23)) {
+            if value { audience = false }
+            activity = value
+        }
+    }
+    func step(_ delta:Int) {
+        let target = position+delta
+        if target >= list.count { dismiss() }
+        else { selected = list[max(0,target)].id }
+    }
     var body:some View {
         GeometryReader { box in
-            VStack(spacing:0) {
-                header(box.size.width)
-                if let i = index {
-                    bar(i)
-                    ScrollView {
-                        if audience { people(p.stories[i]) }
-                        else { Report(story:p.stories[i],info:{ modal = .info },edit:{ modal = .edit }) }
-                    }.id(p.stories[i].id.uuidString+String(audience))
+            let s = box.size.width/430
+            if let i = index {
+                if activity {
+                    dashboard(i,s,box.size.width).transition(.move(edge:.bottom).combined(with:.opacity))
                 } else {
-                    Spacer()
-                    Button("Adicionar Story") { add() }
-                    Spacer()
+                    playback(i,s).transition(.scale(scale:0.4).combined(with:.opacity))
                 }
+            } else {
+                VStack(spacing:24) {
+                    Button("Adicionar Story") { add() }
+                    Button("Fechar") { dismiss() }
+                }.frame(maxWidth:.infinity,maxHeight:.infinity)
             }
-        }.preferredColorScheme(.light).buttonStyle(.plain)
+        }.preferredColorScheme(activity || index == nil ? .light : .dark)
+            .background((activity || index == nil ? Color.white : .black).ignoresSafeArea())
+            .buttonStyle(.plain)
+            .confirmationDialog("Mais opções",isPresented:$more) {
+                Button("Editar Story") { modal = .edit }
+                Button("Atividade") { show(true) }
+                Button("Novo Story") { add() }
+                Button("Excluir",role:.destructive) { confirm = true }
+            }
             .confirmationDialog("Excluir este Story e suas métricas?",isPresented:$confirm,titleVisibility:.visible) {
                 Button("Excluir Story",role:.destructive) {
-                    if let i = index { p.stories.remove(at:i); selected = p.stories.last?.id }
-                }
-            }.sheet(item:$modal) { panel in
-                if let i = index {
-                    switch panel {
-                    case .edit: StoryForm(story:$p.stories[i])
-                    case .guest(let j): GuestForm(story:$p.stories[i],index:j)
-                    case .preview: StoryPreview(story:p.stories[i],handle:p.username)
-                    case .boost: boost(i)
-                    case .info:
-                        VStack(alignment:.leading,spacing:14) {
-                            Text("Sobre os dados").font(.title2.bold())
-                            Text("Pessoas são os perfis que viram o Story. Visualizações incluem repetições. O gráfico divide as visualizações entre seguidores e não seguidores.")
-                            Text("Todos os dados são simulados. Toque nas métricas para editar.")
-                            Button("Fechar") { modal = nil }
-                        }.padding(24).presentationDetents([.medium])
+                    if let i = index {
+                        let old = position
+                        p.stories.remove(at:i)
+                        selected = list.isEmpty ? nil : list[min(old,list.count-1)].id
                     }
                 }
             }
+            .sheet(item:$modal) { panel in
+                if let i = index { sheet(panel,i).preferredColorScheme(.light) }
+            }
     }
-    func header(_ width:CGFloat) -> some View {
-        let s = min(1.05,width/430)
+    func playback(_ i:Int,_ s:CGFloat) -> some View {
+        StoryPlayer(story:p.stories[i],avatar:p.avatar,total:list.count,current:position,s:s,
+                    stopped:modal != nil || more || confirm,
+                    advance:step,close:{ dismiss() },activity:{ show(true) },add:add,
+                    more:{ more = true },open:{ modal = $0 })
+            .id(p.stories[i].id)
+    }
+    @ViewBuilder func sheet(_ panel:StoryPanel,_ i:Int) -> some View {
+        switch panel {
+        case .edit: StoryForm(story:$p.stories[i])
+        case .guest(let j): GuestForm(story:$p.stories[i],index:j)
+        case .message(let j):
+            let guest = Binding<Spectator>(get:{ p.stories[i].person(j) },set:{ p.stories[i].people[String(j)] = $0 })
+            quick("@"+guest.wrappedValue.handle,guest.message)
+        case .note: quick("Diga algo…",$p.stories[i].note.textValue)
+        case .mention: quick("Mencionar",$p.stories[i].mention.textValue)
+        case .boost: boost(i)
+        case .share:
+            VStack(spacing:24) {
+                Text("Compartilhar Story").font(.headline)
+                let text = "Story simulado • @"+p.username+"\n"+p.stories[i].caption
+                if let file = p.stories[i].movie {
+                    ShareLink(item:Media.directory.appendingPathComponent(file),message:Text(text))
+                } else if let image = Media.load(p.stories[i].image) {
+                    ShareLink(item:Image(uiImage:image),message:Text(text),preview:SharePreview(text,image:Image(uiImage:image)))
+                } else { ShareLink(item:text) }
+                Button("Cancelar") { modal = nil }
+            }.presentationDetents([.medium])
+        case .info:
+            VStack(alignment:.leading,spacing:14) {
+                Text("Sobre os dados").font(.title2.bold())
+                Text("Visualizações incluem repetições. Os gráficos mostram a participação de seguidores e não seguidores em cada total.")
+                Text("Os dados são simulados e independentes. Toque nas métricas para editar. Para adicionar uma pessoa, aumente o total e personalize a nova linha.")
+                Button("Fechar") { modal = nil }
+            }.padding(24).presentationDetents([.medium])
+        }
+    }
+    func quick(_ title:String,_ text:Binding<String>) -> some View {
+        NavigationStack {
+            Form {
+                Line(title,text)
+                Text("Visível apenas na simulação. Nenhuma mensagem será enviada.").font(.footnote)
+            }.navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button("Concluir") { modal = nil } }
+        }.presentationDetents([.medium])
+    }
+    func dashboard(_ i:Int,_ s:CGFloat,_ width:CGFloat) -> some View {
+        let story = p.stories[i]
         return VStack(spacing:0) {
-            HStack {
-                Button { modal = .edit } label: { Image(systemName:"gearshape").frame(width:44,height:40) }
-                    .disabled(index == nil).accessibilityLabel("Editar Story")
-                Spacer()
-                Text("SIMULAÇÃO").font(.caption2.bold()).tracking(1).foregroundStyle(.secondary)
-                Spacer()
-                Button { dismiss() } label: { Image(systemName:"xmark").frame(width:44,height:40) }
-            }.font(.system(size:21,weight:.medium)).padding(.horizontal,5)
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal,showsIndicators:false) {
-                    HStack(spacing:5*s) {
-                        ForEach(p.stories) { story in
-                            let active = story.id == (selected ?? p.stories.last?.id)
-                            Button {
-                                if active { modal = .preview }
-                                else { selected = story.id; limit = 50 }
-                            } label: {
-                                Thumb(story:story,active:active,s:s)
-                            }.id(story.id)
-                        }
-                        Button { add() } label: {
-                            Color.black.frame(width:56*s,height:100*s).overlay {
-                                Image(systemName:"camera").font(.title2).foregroundStyle(.white)
-                            }.cornerRadius(8)
-                        }.accessibilityLabel("Adicionar Story")
-                    }.frame(height:130*s).padding(.horizontal,max(0,width/2-36*s))
-                }.onAppear {
-                    if let i = index { proxy.scrollTo(p.stories[i].id,anchor:.center) }
-                }.onChange(of:selected) { _, id in
-                    if let id { withAnimation { proxy.scrollTo(id,anchor:.center) } }
+            header(s,width)
+            bar(i,s)
+            ScrollView {
+                Color.clear.frame(height:0).onAppear { atTop = true }
+                    .onGeometryChange(for:Bool.self) { geo in
+                        geo.frame(in:.named("report")).minY >= -1
+                    } action: { top in atTop = top }
+                if audience { people(story,s) }
+                else {
+                    Report(story:story,info:{ modal = .info },edit:{ modal = .edit },s:s)
+                        .redacted(reason:opening ? .placeholder : [])
+                }
+            }.coordinateSpace(name:"report")
+                .id(story.id.uuidString+String(audience))
+                .simultaneousGesture(DragGesture(minimumDistance:18).onEnded { drag in
+                    if atTop && drag.translation.height > 110 && drag.startLocation.y < 130 { show(false) }
+                })
+        }.foregroundStyle(Color(red:0.04,green:0.055,blue:0.07))
+            .background(Color.white)
+            .task(id:story.id) {
+                opening = true
+                do { try await Task.sleep(for:.milliseconds(260)) } catch { return }
+                withAnimation(.easeOut(duration:0.18)) { opening = false }
+                guard let count = story.growth,count > 0 else { return }
+                do { try await Task.sleep(for:.seconds(10)) } catch { return }
+                if modal == nil,let current = index,p.stories[current].id == story.id,p.stories[current].growth == count {
+                    p.stories[current].boost(1)
+                    p.stories[current].growth = count-1
                 }
             }
-            Rectangle().fill(.white).frame(width:16,height:16).rotationEffect(.degrees(45)).offset(y:10)
-        }.background(Color(red:0.935,green:0.944,blue:0.96).ignoresSafeArea(edges:.top)).clipped()
     }
-    func bar(_ i:Int) -> some View {
-        HStack(spacing:16) {
-            Button { audience = false } label: { Image(systemName:"chart.bar").frame(height:46) }
-                .foregroundStyle(audience ? Color.black : Color.indigo)
-                .overlay(alignment:.bottom) { if !audience { Color.indigo.frame(height:2) } }
+    func header(_ s:CGFloat,_ width:CGFloat) -> some View {
+        ZStack(alignment:.top) {
+            background.ignoresSafeArea(edges:.top)
+            carousel(s,width).padding(.top,35*s)
+            HStack {
+                Button { modal = .edit } label: { Image(systemName:"gearshape").frame(width:44,height:44) }
+                    .accessibilityLabel("Editar Story")
+                Spacer()
+                Button { show(false) } label: { Image(systemName:"xmark").frame(width:44,height:44) }
+                    .accessibilityLabel("Voltar ao Story")
+            }.font(.system(size:22*s,weight:.medium)).padding(.horizontal,2*s)
+            VStack(spacing:0) {
+                Spacer()
+                Divider()
+            }
+            VStack {
+                Spacer()
+                Rectangle().fill(.white).frame(width:18*s,height:18*s).rotationEffect(.degrees(45)).offset(y:6*s)
+            }.clipped()
+        }.frame(height:181*s)
+    }
+    func carousel(_ s:CGFloat,_ width:CGFloat) -> some View {
+        let items = list
+        let center = position
+        return HStack(spacing:5*s) {
+            ForEach(items) { story in
+                let active = items[center].id == story.id
+                Button {
+                    if active { show(false) }
+                    else { withAnimation(.snappy) { selected = story.id } }
+                } label: { Thumb(story:story,active:active,s:s) }
+            }
+            Button { add() } label: {
+                Color.black.frame(width:56*s,height:100*s).overlay {
+                    Image(systemName:"camera").font(.title2).foregroundStyle(.white)
+                }.cornerRadius(8)
+            }.accessibilityLabel("Adicionar Story")
+        }.fixedSize().frame(width:width,height:128*s,alignment:.leading)
+            .offset(x:width/2-(36+61*CGFloat(center))*s+slide)
+            .frame(width:width).clipped().contentShape(Rectangle())
+            .simultaneousGesture(DragGesture(minimumDistance:12)
+                .updating($slide) { drag,state,_ in state = drag.translation.width }
+                .onEnded { drag in
+                    if drag.translation.height > 55 { show(false); return }
+                    let offset = Int((drag.predictedEndTranslation.width/(95*s)).rounded())
+                    withAnimation(.snappy) { selected = items[min(items.count-1,max(0,center-offset))].id }
+                })
+    }
+    func bar(_ i:Int,_ s:CGFloat) -> some View {
+        HStack(spacing:16*s) {
+            Button { audience = false } label: { Image(systemName:"chart.bar").frame(width:24*s,height:49*s) }
+                .foregroundStyle(audience ? Color.black : blue)
+                .overlay(alignment:.bottom) { if !audience { blue.frame(height:2) } }
                 .accessibilityLabel("Estatísticas")
             Button { audience = true } label: {
-                HStack { Image(systemName:"person.2"); Text(number(p.stories[i].reach)).font(.subheadline.bold()) }.frame(height:46)
-            }.foregroundStyle(audience ? Color.indigo : Color.black)
-                .overlay(alignment:.bottom) { if audience { Color.indigo.frame(height:2) } }
+                HStack { Image(systemName:"person.2"); Text(number(p.stories[i].reach)).font(.system(size:14*s,weight:.semibold)) }.frame(height:49*s)
+            }.foregroundStyle(audience ? blue : Color.black)
+                .overlay(alignment:.bottom) { if audience { blue.frame(height:2) } }
             Spacer()
             Button { p.stories[i].featured.toggle() } label: {
-                Image(systemName:p.stories[i].featured ? "star.fill" : "star")
+                Image(systemName:"diamond").overlay { Image(systemName:"star.fill").font(.system(size:9*s)) }
                     .foregroundStyle(p.stories[i].featured ? Color.orange : Color.black)
             }.accessibilityLabel("Destaque")
             Button { confirm = true } label: { Image(systemName:"trash") }.accessibilityLabel("Excluir Story")
-        }.font(.system(size:21,weight:.medium)).padding(.horizontal,17).background(.white)
+        }.font(.system(size:21*s,weight:.medium)).padding(.horizontal,16*s).background(.white)
             .overlay(alignment:.bottom) { Divider() }
     }
-    func people(_ story:Story) -> some View {
+    func people(_ story:Story,_ s:CGFloat) -> some View {
         LazyVStack(alignment:.leading,spacing:0) {
             Button { modal = .boost } label: {
-                HStack(spacing:12) {
-                    Image(systemName:"chart.line.uptrend.xyaxis").frame(width:44,height:44).overlay(Circle().stroke(.gray.opacity(0.28)))
-                    Text("Turbinar este story").font(.subheadline.bold())
+                HStack(spacing:13*s) {
+                    Image(systemName:"arrow.up.right").font(.title3.bold()).frame(width:48*s,height:48*s).overlay(Circle().stroke(.gray.opacity(0.28)))
+                    Text("Turbinar este story").font(.system(size:14*s,weight:.semibold))
                     Spacer()
                     Image(systemName:"chevron.right").foregroundStyle(.secondary)
-                }.padding(.vertical,10)
+                }.frame(height:72*s)
             }
-            HStack {
-                Text("Quem viu este story").font(.headline)
-                Spacer()
-                Button {
-                    if let i = index {
-                        let j = p.stories[i].reach
-                        p.stories[i].reach += 1
-                        modal = .guest(j)
-                    }
-                } label: { Image(systemName:"person.badge.plus").frame(width:40,height:40) }
-            }.padding(.top,7)
-            ForEach(0..<min(limit,story.reach),id:\.self) { j in
-                GuestRow(person:story.person(j),open:{ modal = .guest(j) })
+            Text("Quem viu este story").font(.system(size:16*s,weight:.bold)).padding(.top,15*s).frame(height:45*s)
+            ForEach(0..<story.reach,id:\.self) { j in
+                GuestRow(person:story.person(j),s:s,open:{ modal = .guest(j) },message:{ modal = .message(j) })
             }
-            if limit < story.reach { Button("Mostrar mais") { limit += 50 }.padding() }
-        }.padding(.horizontal,16)
+            Button("Adicionar pessoa") {
+                if let i = index {
+                    let j = p.stories[i].reach
+                    p.stories[i].reach += 1
+                    modal = .guest(j)
+                }
+            }.padding(.vertical,18)
+        }.padding(.horizontal,16*s)
     }
     func boost(_ i:Int) -> some View {
         NavigationStack {
             Form {
                 CountField("Pessoas adicionais",$amount)
                 Text("A simulação soma uma visualização por nova pessoa. Não há anúncios nem cobrança.").font(.footnote)
-                Button("Aplicar simulação") {
-                    p.stories[i].boost(amount)
-                    modal = nil
-                }
+                Button("Aplicar simulação") { p.stories[i].boost(amount); modal = nil }
             }.navigationTitle("Turbinar Story").navigationBarTitleDisplayMode(.inline)
                 .toolbar { Button("Cancelar") { modal = nil } }
         }.presentationDetents([.medium])
     }
 }
+
 struct Thumb:View {
     let story:Story
     let active:Bool
@@ -177,47 +279,36 @@ struct Thumb:View {
 }
 struct GuestRow:View {
     let person:Spectator
+    let s:CGFloat
     let open:()->Void
+    let message:()->Void
     var body:some View {
-        HStack(spacing:13) {
+        HStack(spacing:9*s) {
             Button(action:open) {
-                HStack(spacing:14) {
-                    ZStack {
-                        if person.avatar.isEmpty {
-                            Circle().fill(Color.indigo.opacity(0.12))
-                            Text(String(person.handle.prefix(1)).uppercased()).bold().foregroundStyle(.indigo)
-                        } else { Photo(key:person.avatar,person:true) }
-                    }.frame(width:42,height:42).clipShape(Circle()).overlay {
-                        if person.ring { Circle().stroke(LinearGradient(colors:[.pink,.orange],startPoint:.top,endPoint:.bottom),lineWidth:2).padding(-3) }
+                HStack(spacing:16*s) {
+                    Photo(key:person.avatar,person:true).frame(width:44*s,height:44*s).clipShape(Circle())
+                        .overlay {
+                            if person.ring {
+                                Circle().stroke(LinearGradient(colors:[.purple,.pink,.orange,.yellow],startPoint:.topTrailing,endPoint:.bottomLeading),lineWidth:2*s).padding(-3*s)
+                            }
+                        }.overlay(alignment:.bottomTrailing) {
+                            if person.liked {
+                                Image(systemName:"heart.fill").font(.system(size:10*s)).foregroundStyle(.white)
+                                    .frame(width:18*s,height:18*s).background(.red,in:Circle())
+                                    .overlay(Circle().stroke(.white,lineWidth:2*s)).offset(x:2*s,y:2*s)
+                            } else if person.online == true {
+                                Circle().fill(.green).frame(width:12*s,height:12*s).overlay(Circle().stroke(.white,lineWidth:1.5*s))
+                            }
+                        }
+                    HStack(spacing:4*s) {
+                        Text(person.handle).lineLimit(1).font(.system(size:14*s,weight:.semibold))
+                        if person.verified == true { Image(systemName:"checkmark.seal.fill").foregroundStyle(.blue).font(.caption) }
                     }
-                    Text(person.handle).lineLimit(1).font(.system(size:14,weight:.semibold))
-                    if person.liked { Image(systemName:"heart.fill").foregroundStyle(.red).font(.caption) }
-                    Spacer()
+                    Spacer(minLength:0)
                 }.contentShape(Rectangle())
             }
-            Button(action:open) { Image(systemName:"ellipsis").frame(width:30,height:44) }
-            Button(action:open) { Image(systemName:person.message.isEmpty ? "paperplane" : "paperplane.fill").font(.title3) }
-        }.frame(height:59)
-    }
-}
-struct StoryPreview:View {
-    let story:Story
-    let handle:String
-    @Environment(\.dismiss) var dismiss
-    var body:some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            if let photo = Media.load(story.image) { Image(uiImage:photo).resizable().scaledToFit() }
-            VStack {
-                HStack {
-                    Text("SIMULAÇÃO • @"+handle).font(.caption.bold())
-                    Spacer()
-                    Button("Fechar") { dismiss() }
-                }
-                Spacer()
-                Text(story.caption).font(.title3.bold()).shadow(radius:3)
-                HStack { Label(number(story.views),systemImage:"eye"); Spacer(); Label(number(story.likes),systemImage:"heart") }
-            }.padding()
-        }.foregroundStyle(.white)
+            Button(action:open) { Image(systemName:"ellipsis").frame(width:38*s,height:44*s) }
+            Button(action:message) { Image(systemName:person.message.isEmpty ? "paperplane" : "paperplane.fill").font(.system(size:21*s,weight:.medium)).frame(height:44*s) }
+        }.frame(height:60*s)
     }
 }

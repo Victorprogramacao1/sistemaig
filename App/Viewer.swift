@@ -4,17 +4,37 @@ struct Cover:View {
     let item:Entry
     let s:CGFloat
     let views:String
+    var slot:Int? { item.image.hasPrefix("sample:") ? Int(item.image.dropFirst(7)) : nil }
+    var titleSize:CGFloat {
+        switch slot {
+        case 2,4: return 12
+        case 5: return 10
+        default: return 20
+        }
+    }
+    var topHeight:CGFloat {
+        switch slot {
+        case 2: return 113
+        case 3: return 85
+        case 4,5: return 95
+        default: return 69
+        }
+    }
     var body:some View {
         VStack(spacing:0) {
             if !item.title.isEmpty {
-                Text(item.title).font(.system(size:20*s,weight:.semibold))
+                Text(item.title).font(.system(size:titleSize*s,weight:titleSize < 12 ? .regular : .semibold)).italic(slot == 2 || slot == 3)
                     .multilineTextAlignment(.center).lineLimit(4).minimumScaleFactor(0.58)
                     .padding(.horizontal,8*s).padding(.vertical,8*s)
-                    .frame(width:235*s).frame(minHeight:64*s,maxHeight:112*s)
-                    .fixedSize(horizontal:false,vertical:true).background(.white)
+                    .frame(width:235*s,height:topHeight*s,alignment:.bottom).background(.white)
             }
-            Color(white:0.95).overlay { Photo(key:item.image) }.clipped()
-        }.frame(width:235*s,height:313*s).clipped()
+            if slot == 1 || slot == 2 {
+                Photo(key:item.image).frame(width:235*s,height:slot == 1 ? 175*s : 186*s).clipped()
+                Spacer(minLength:0)
+            } else {
+                Color(white:0.95).overlay { Photo(key:item.image) }.clipped()
+            }
+        }.frame(width:235*s,height:313*s).clipped().background(.white)
             .overlay(alignment:.topTrailing) {
                 if item.pinned || item.reel {
                     Image(systemName:item.pinned ? "pin.fill" : "play.rectangle.fill")
@@ -27,7 +47,7 @@ struct Cover:View {
                     Label(views,systemImage:"eye.fill").font(.system(size:20*s,weight:.semibold))
                         .lineLimit(1).minimumScaleFactor(0.5).foregroundStyle(.white).shadow(radius:2)
                         .padding(13*s).frame(maxWidth:.infinity,alignment:.leading)
-                        .background(LinearGradient(colors:[.clear,.black.opacity(0.48)],startPoint:.top,endPoint:.bottom))
+                        .background(LinearGradient(colors:[.clear,.black.opacity(slot == 1 ? 0 : 0.38)],startPoint:.top,endPoint:.bottom))
                 }
             }.contentShape(Rectangle())
     }

@@ -1,4 +1,4 @@
-# Social Sim 1.3 · iOS 17+
+# Social Sim 1.4 · iOS 17+
 
 Simulação local com dados fictícios. A câmera fornece uma prévia no aparelho. O aplicativo não publica em redes sociais.
 
@@ -11,4 +11,4 @@ O editor salva automaticamente. Restaurar o perfil inicial substitui todas as ed
 O GitHub Actions testa a migração e a persistência, gera o projeto com XcodeGen e compila o IPA sem assinatura. Extraia o arquivo de SocialSim-iOS e assine com Sideloadly antes de instalar. O pacote público usa o perfil de demonstração.
 
 ## Stories
-Toque no avatar para acessar as estatísticas. Escolha uma miniatura e toque novamente para visualizar o Story. A engrenagem edita o conteúdo e os números. Na aba de pessoas, toque em uma linha para personalizar o perfil fictício. A opção de turbinar é local e gratuita. Não há envio de mensagens nem anúncios reais.
+Toque no avatar para ver a sequência de Stories. Segure para pausar ou toque nas laterais para mudar. Deslize para cima ou toque em Atividade para ver os gráficos e a lista de pessoas. Use a engrenagem para editar, inclusive para importar vídeos. Toque no X do painel para voltar ao Story. O menu Story no perfil permite reordenar e arquivar. O aumento de uma pessoa após dez segundos é opcional e ocorre uma vez por ativação. Mensagens, menções e anúncios são simulados. Compartilhar abre a folha de compartilhamento do iOS.

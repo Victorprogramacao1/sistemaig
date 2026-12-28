@@ -18,11 +18,17 @@ struct StoryList:View {
                             Text(number(story.views)+" visualizações").font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()
+                        if story.archived == true { Text("Arquivado").font(.caption) }
                         if story.featured { Image(systemName:"star.fill") }
                     }
                 }
+                .swipeActions {
+                    Button(story.archived == true ? "Exibir" : "Arquivar") {
+                        if let i = p.stories.firstIndex(where:{ $0.id == story.id }) { p.stories[i].archived = story.archived != true }
+                    }.tint(.indigo)
+                }
             }.onMove { p.stories.move(fromOffsets:$0,toOffset:$1) }
-        } header: { Text("Stories") } footer: { Text("Abra a foto do perfil para ver os gráficos e editar quem viu cada Story.") }
+        } header: { Text("Stories") } footer: { Text("Abra a foto do perfil e deslize para cima para ver os gráficos e quem viu cada Story. Deslize uma linha para arquivar ou exibir um Story.") }
         .sheet(item:$target) { item in
             if let i = p.stories.firstIndex(where:{ $0.id == item.id }) {
                 StoryForm(story:$p.stories[i])
@@ -40,15 +46,23 @@ struct StoryForm:View {
             Form {
                 Section("Conteúdo") {
                     ImageField(key:$story.image)
+                    MovieField(story:$story)
+                    if story.movie != nil { Text("A foto é a capa do vídeo. Remova o vídeo para exibir só a foto.").font(.caption) }
+                    else { Stepper("Duração de \(story.seconds ?? 10) s",value:Binding(get:{ story.seconds ?? 10 },set:{ story.seconds = $0 }),in:1...60) }
                     Button { camera = true } label: { Label("Tirar foto",systemImage:"camera") }
                         .disabled(!UIImagePickerController.isSourceTypeAvailable(.camera))
                     Line("Texto do Story",$story.caption)
+                    Line("Tempo exibido",$story.age.textValue)
+                    Line("Menção",$story.mention.textValue)
+                    Line("Diga algo…",$story.note.textValue)
                     Toggle("Adicionar aos destaques",isOn:$story.featured)
                 }
                 Section {
                     CountField("Pessoas",$story.reach)
                     CountField("Visualizações",$story.views)
+                    CountField("Visualizadores",Binding(get:{ story.metrics.unique ?? story.reach },set:{ story.metrics.unique = $0 }))
                     CountField("Interações",$story.interactions)
+                    Toggle("Simular uma nova pessoa após 10 s no painel",isOn:Binding(get:{ (story.growth ?? 0) > 0 },set:{ story.growth = $0 ? 1 : 0 }))
                     CountField("Atividade do perfil",$story.activity)
                     if story.reach > story.views { Text("Há mais pessoas que visualizações. Confira os valores.").font(.caption).foregroundStyle(.orange) }
                 } header: { Text("Visão geral") } footer: {
@@ -60,10 +74,34 @@ struct StoryForm:View {
                     Stepper("Ajustar em 0,1%",value:$story.share,in:0...100,step:0.1)
                     LabeledContent("Não seguidores",value:percent(100-story.share))
                 }
-                Section("Detalhes") {
+                Section("Interações") {
+                    distribution("Seguidores",$story.metrics.interactionShare)
                     CountField("Curtidas",$story.likes)
                     CountField("Respostas",$story.replies)
                     CountField("Compartilhamentos",$story.shared)
+                }
+                Section("Toques em figurinhas") {
+                    Line("Figurinha",$story.metrics.sticker)
+                    CountField("Toques",$story.metrics.taps)
+                }
+                Section("Navegação") {
+                    CountField("Avanço",$story.metrics.forward)
+                    CountField("Próximo story",$story.metrics.next)
+                    CountField("Saiu",$story.metrics.exits)
+                    CountField("Voltar",$story.metrics.back)
+                    LabeledContent("Total",value:number(story.metrics.navigation))
+                }
+                Section("Atividade do perfil") {
+                    CountField("Visitas ao perfil",Binding(get:{ story.metrics.visits ?? max(0,story.activity-story.metrics.gained) },set:{ story.metrics.visits = $0 }))
+                    CountField("Seguidores",$story.metrics.gained)
+                }
+                Section {
+                    distribution("Homens",$story.metrics.men)
+                    LabeledContent("Mulheres",value:percent(100-story.metrics.men))
+                    Line("País",$story.metrics.countries)
+                    Line("Idade",$story.metrics.ages)
+                } header: { Text("Público") } footer: {
+                    Text("Escreva uma categoria por linha com nome e percentual separados por espaço. Exemplo Brasil 95,5")
                 }
             }.scrollDismissesKeyboard(.interactively).navigationTitle("Editar Story")
                 .navigationBarTitleDisplayMode(.inline).toolbar { Button("Concluir") { dismiss() } }
@@ -78,6 +116,14 @@ struct StoryForm:View {
                     }.ignoresSafeArea()
                 }.alert("Erro ao salvar a foto",isPresented:$failed) { Button("OK") {} }
         }.tint(.blue)
+    }
+}
+extension StoryForm {
+    func distribution(_ label:String,_ number:Binding<Double>) -> some View {
+        VStack {
+            Stepper(label+" "+percent(number.wrappedValue),value:number,in:0...100,step:0.1)
+            Slider(value:number,in:0...100,step:0.1)
+        }
     }
 }
 struct Capture:UIViewControllerRepresentable {
@@ -118,6 +164,8 @@ struct GuestForm:View {
                     Line("Usuário",guest.handle)
                     Toggle("Anel de Story",isOn:guest.ring)
                     Toggle("Curtiu",isOn:guest.liked)
+                    Toggle("Online",isOn:guest.online.flag)
+                    Toggle("Verificado",isOn:guest.verified.flag)
                 }
                 Section {
                     Line("Resposta simulada",guest.message)

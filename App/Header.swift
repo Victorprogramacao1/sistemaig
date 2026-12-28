@@ -7,7 +7,12 @@ extension Profile {
                 Button { create = true } label: { Image(systemName:"plus").frame(width:74*s,height:82*s) }
                 Spacer()
                 Button { screen = .live } label: {
-                    Image(systemName:"waveform").foregroundStyle(.blue).frame(width:74*s,height:82*s)
+                    Path { path in
+                        path.move(to:CGPoint(x:1*s,y:17*s))
+                        path.addCurve(to:CGPoint(x:11*s,y:24*s),control1:CGPoint(x:19*s,y:-14*s),control2:CGPoint(x:12*s,y:8*s))
+                        path.addCurve(to:CGPoint(x:24*s,y:25*s),control1:CGPoint(x:33*s,y:-10*s),control2:CGPoint(x:25*s,y:6*s))
+                        path.addCurve(to:CGPoint(x:38*s,y:17*s),control1:CGPoint(x:38*s,y:-6*s),control2:CGPoint(x:26*s,y:40*s))
+                    }.stroke(.blue,style:StrokeStyle(lineWidth:4*s,lineCap:.round,lineJoin:.round)).frame(width:39*s,height:28*s).frame(width:74*s,height:82*s)
                 }.accessibilityLabel("Live simulada")
                 Button { menu = true } label: {
                     Image(systemName:"line.3.horizontal").frame(width:74*s,height:82*s)
@@ -21,14 +26,14 @@ extension Profile {
                     if p.dots { Circle().fill(.red).frame(width:13*s,height:13*s) }
                 }.frame(maxWidth:320*s,minHeight:78*s).contentShape(Rectangle())
             }
-        }.frame(height:88*s)
+        }.frame(height:80*s)
     }
     func identity(_ s:CGFloat) -> some View {
         HStack(spacing:0) {
             ZStack(alignment:.top) {
                 Button { screen = .story } label: {
                     Photo(key:p.avatar,person:true).frame(width:142*s,height:142*s).clipShape(Circle())
-                        .padding(8*s).overlay(Circle().stroke(p.ring || !p.stories.isEmpty ? Color.pink : .gray.opacity(0.23),lineWidth:5*s))
+                        .padding(8*s).overlay(Circle().stroke(p.ring ? Color.pink : .gray.opacity(0.23),lineWidth:5*s))
                 }.padding(.top,35*s).accessibilityLabel("Story")
                 if p.showNote && !p.note.isEmpty {
                     Button { edit(.profile) } label: {
@@ -42,7 +47,10 @@ extension Profile {
             }.frame(width:190*s,height:200*s)
             VStack(alignment:.leading,spacing:15*s) {
                 Button { edit(.profile) } label: {
-                    Text(p.name).font(.system(size:24*s,weight:.semibold))
+                    HStack(spacing:6*s) {
+                        Text(p.name).font(.system(size:24*s,weight:.semibold))
+                        if p.badge ?? p.hasCollection ?? false { Image(systemName:"checkmark.circle").font(.system(size:21*s)).foregroundStyle(.secondary) }
+                    }
                         .lineLimit(2).minimumScaleFactor(0.65).multilineTextAlignment(.leading)
                 }
                 HStack(spacing:0) {

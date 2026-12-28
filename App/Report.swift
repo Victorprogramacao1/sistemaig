@@ -4,66 +4,141 @@ struct Report:View {
     let story:Story
     let info:()->Void
     let edit:()->Void
-    let pink = Color(red:0.77,green:0.14,blue:0.72)
-    let purple = Color(red:0.31,green:0.05,blue:0.85)
+    let s:CGFloat
+    @State private var segment = 0
+    let pink = Color(red:0.79,green:0,blue:0.74)
+    let purple = Color(red:0.30,green:0.03,blue:0.85)
+    var stats:StoryStats { story.metrics }
     var body:some View {
         VStack(alignment:.leading,spacing:0) {
-            heading("Visão geral").padding(.top,8).padding(.bottom,12)
+            heading("Visão geral").padding(.top,13*s).padding(.bottom,12*s)
             line("Visualizações",story.views)
             line("Interações",story.interactions)
             line("Atividade do perfil",story.activity)
             divider
-            heading("Visualizações")
-            Button(action:edit) {
-                ZStack {
-                    Circle().stroke(Color.gray.opacity(0.12),lineWidth:12)
-                    arc(0,story.share/100,pink)
-                    arc(story.share/100,1,purple)
-                    VStack(spacing:4) {
-                        Text("Visualizações").font(.caption)
-                        Text(number(story.views)).font(.system(size:40,weight:.bold))
-                            .lineLimit(1).minimumScaleFactor(0.4).padding(.horizontal,28)
-                    }
-                }.aspectRatio(1,contentMode:.fit).frame(maxWidth:240).frame(maxWidth:.infinity)
-                    .padding(.vertical,48)
-            }
-            legend("Seguidores",story.share,pink)
-            legend("Não seguidores",100-story.share,purple)
+            ring("Visualizações",story.views,story.share)
+            rule
+            line("Visualizadores",stats.unique ?? story.reach)
             divider
-            heading("Interações")
-            line("Curtidas",story.likes)
-            line("Respostas",story.replies)
-            line("Compartilhamentos",story.shared)
-            Button("Editar dados do Story",action:edit).foregroundStyle(.indigo).padding(.vertical,20)
-        }.padding(.horizontal,17).padding(.bottom,20)
+            ring("Interações",story.interactions,stats.interactionShare)
+            detail
+            divider
+            heading("Atividade do perfil",story.activity).padding(.bottom,12*s)
+            line("Visitas ao perfil",stats.visits ?? max(0,story.activity-stats.gained))
+            line("Seguidores",stats.gained)
+            divider
+            groups
+        }.padding(.horizontal,16*s).padding(.bottom,32*s)
+    }
+    @ViewBuilder var detail:some View {
+        rule
+        line("Curtidas",story.likes)
+        line("Respostas",story.replies)
+        line("Compartilhamentos",story.shared)
+        if !stats.sticker.isEmpty || stats.taps > 0 {
+            rule
+            line("Toques em figurinhas",stats.taps,true)
+            line(stats.sticker.isEmpty ? "Figurinha" : stats.sticker,stats.taps)
+        }
+        rule
+        line("Navegação",stats.navigation,true)
+        line("Avanço",stats.forward)
+        line("Próximo story",stats.next)
+        line("Saiu",stats.exits)
+        line("Voltar",stats.back)
+    }
+    var groups:some View {
+        let values = stats.groups(segment)
+        return VStack(alignment:.leading,spacing:0) {
+            heading("Público")
+            HStack(spacing:8*s) {
+                ForEach(0..<3,id:\.self) { i in
+                    Button { segment = i } label: {
+                        Text(["Gênero","País","Idade"][i]).font(.system(size:12*s,weight:.semibold))
+                            .padding(.horizontal,16*s).frame(height:38*s)
+                            .background(segment == i ? Color(white:0.945) : .white,in:Capsule())
+                            .overlay(Capsule().stroke(.black.opacity(segment == i ? 0 : 0.16)))
+                    }
+                }
+            }.padding(.top,18*s).padding(.bottom,40*s)
+            ForEach(values.indices,id:\.self) { i in
+                let pair = values[i]
+                Button(action:edit) {
+                    VStack(alignment:.leading,spacing:2*s) {
+                        Text(pair.0).font(.system(size:14*s))
+                        HStack(spacing:12*s) {
+                            GeometryReader { box in
+                                ZStack(alignment:.leading) {
+                                    Capsule().fill(Color(white:0.93))
+                                    Capsule().fill(i%2 == 0 ? pink : purple)
+                                        .frame(width:box.size.width*CGFloat(pair.1/100))
+                                }
+                            }.frame(height:8*s)
+                            Text(percent(pair.1)).font(.system(size:14*s,weight:.semibold))
+                                .frame(width:50*s,alignment:.trailing)
+                        }
+                    }.padding(.bottom,8*s)
+                }
+            }
+            if values.isEmpty { Button("Editar distribuição",action:edit).foregroundStyle(.indigo) }
+        }
+    }
+    @ViewBuilder func ring(_ label:String,_ count:Int,_ value:Double) -> some View {
+        heading(label)
+        Button(action:edit) {
+            ZStack {
+                Circle().stroke(Color(white:0.94),lineWidth:12*s)
+                arc(0,value/100,pink)
+                arc(value/100,1,purple)
+                VStack(spacing:4*s) {
+                    Text(label).font(.system(size:12*s))
+                    Text(number(count)).font(.system(size:40*s,weight:.semibold))
+                        .lineLimit(1).minimumScaleFactor(0.4).padding(.horizontal,28*s)
+                }
+            }.frame(width:240*s,height:240*s).frame(maxWidth:.infinity)
+                .padding(.top,48*s).padding(.bottom,48*s)
+        }
+        legend("Seguidores",value,pink)
+        legend("Não seguidores",100-value,purple)
     }
     @ViewBuilder func arc(_ start:Double,_ end:Double,_ color:Color) -> some View {
         if end > start {
-            let gap = end-start < 1 ? min(0.0015,(end-start)/4) : 0
-            Circle().trim(from:CGFloat(start+gap),to:CGFloat(end-gap)).stroke(color,lineWidth:12).rotationEffect(.degrees(-90))
+            let gap = end-start < 1 ? min(0.0016,(end-start)/4) : 0
+            Circle().trim(from:CGFloat(start+gap),to:CGFloat(end-gap)).stroke(color,lineWidth:12*s).rotationEffect(.degrees(-90))
         }
     }
-    func heading(_ name:String) -> some View {
-        Button(action:info) {
-            HStack { Text(name).font(.system(size:20,weight:.bold)); Image(systemName:"info.circle").font(.subheadline.bold()) }
-        }
+    func heading(_ name:String,_ count:Int? = nil) -> some View {
+        HStack(spacing:8*s) {
+            Button(action:info) {
+                HStack(spacing:8*s) {
+                    Text(name)
+                    Image(systemName:"info.circle").font(.system(size:15*s,weight:.semibold))
+                }
+            }
+            Spacer()
+            if let count { Button(number(count),action:edit) }
+        }.font(.system(size:20*s,weight:.bold)).frame(height:26*s)
     }
     var divider:some View {
-        Color(white:0.94).frame(height:6).padding(.horizontal,-17).padding(.vertical,25)
+        Color(red:0.93,green:0.935,blue:0.945).frame(height:6*s)
+            .padding(.horizontal,-16*s).padding(.top,23*s).padding(.bottom,30*s)
     }
-    func line(_ name:String,_ count:Int) -> some View {
+    var rule:some View { Divider().opacity(0.45).padding(.vertical,15*s) }
+    func line(_ name:String,_ count:Int,_ strong:Bool = false) -> some View {
         Button(action:edit) {
-            HStack { Text(name); Spacer(); Text(number(count)) }.font(.system(size:15)).frame(height:39).contentShape(Rectangle())
+            HStack { Text(name); Spacer(); Text(number(count)) }
+                .font(.system(size:(strong ? 16 : 14)*s,weight:strong ? .bold : .regular))
+                .frame(height:(strong ? 46 : 39)*s).contentShape(Rectangle())
         }
     }
     func legend(_ title:String,_ value:Double,_ color:Color) -> some View {
         Button(action:edit) {
-            HStack(spacing:5) {
-                Circle().fill(color).frame(width:6,height:6)
+            HStack(spacing:4*s) {
+                Circle().fill(color).frame(width:6*s,height:6*s)
                 Text(title)
                 Spacer()
                 Text(percent(value))
-            }.font(.system(size:15)).frame(height:34).contentShape(Rectangle())
+            }.font(.system(size:14*s)).frame(height:33*s).contentShape(Rectangle())
         }
     }
 }

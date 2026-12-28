@@ -44,7 +44,7 @@ enum Media {
         if key.hasPrefix("viewer:"),let i = Int(key.dropFirst(7)),faces.indices.contains(i) { return faces[i] }
         let token = (key+(small ? ".thumb" : ".full")) as NSString
         if let cached = cache.object(forKey:token) { return cached }
-        let file = directory.appendingPathComponent(key)
+        let file = key.hasPrefix("local-") ? Bundle.main.bundleURL.appendingPathComponent(key) : directory.appendingPathComponent(key)
         guard let src = CGImageSourceCreateWithURL(file as CFURL,nil) else { return nil }
         let opts:[CFString:Any] = [kCGImageSourceCreateThumbnailFromImageAlways:true,kCGImageSourceCreateThumbnailWithTransform:true,kCGImageSourceThumbnailMaxPixelSize:small ? 480 : 1920]
         guard let cg = CGImageSourceCreateThumbnailAtIndex(src,0,opts as CFDictionary) else { return nil }
@@ -63,7 +63,7 @@ final class Store: ObservableObject {
                 try data.write(to:Media.directory.appendingPathComponent(key),options:.atomic)
                 let old = Set(oldValue.keys)
                 let new = Set(page.keys)
-                for path in old.subtracting(new) where path.hasPrefix("sim-") && path.hasSuffix(".jpg") {
+                for path in old.subtracting(new) where path.hasPrefix("sim-") && (path.hasSuffix(".jpg") || path.hasSuffix(".mov")) {
                     try? FileManager.default.removeItem(at:Media.directory.appendingPathComponent(path))
                 }
             } catch { failed = true }
@@ -72,7 +72,10 @@ final class Store: ObservableObject {
     @Published var failed = false
     init() {
         let file = Media.directory.appendingPathComponent(key)
-        if let data = try? Data(contentsOf:file),let p = try? JSONDecoder().decode(Page.self,from:data) { page = p }
+        if let data = try? Data(contentsOf:file),var p = try? JSONDecoder().decode(Page.self,from:data) {
+            if let seed = Template.embedded { p.installCollection(seed) }
+            page = p
+        }
         else { page = Page.initial(Template.embedded ?? .demo,prefix:Template.prefix,defaults:.standard,directory:Media.directory) }
     }
 }
