@@ -137,3 +137,32 @@ liveChat.pinned = liveChat.rows.first
 for i in 0..<60 { liveChat.add("Mensagem \(i)",author:"Canal") }
 precondition(liveChat.rows.count == 50 && liveChat.pinned?.user == "teste" && liveChat.rows.last?.host == true)
 print("Live tests passed")
+var watching = Page()
+watching.start = 4
+watching.peak = 40
+watching.seconds = 30
+var source = Story()
+source.people["2"] = Spectator(handle:"visitante",avatar:"photo.jpg")
+watching.stories = [source]
+precondition(!watching.studio && watching.arrival(at:0)?.handle == "visitante")
+precondition(watching.arrival(at:3)?.avatar == "photo.jpg")
+precondition(watching.arrival(at:4) == nil && watching.arrival(at:10) != nil)
+precondition(watching.arrival(at:40) == nil)
+watching.liveStudio = true
+precondition(watching.arrival(at:0) == nil)
+watching.liveStudio = false
+watching.hideArrivals = true
+precondition(watching.arrival(at:0) == nil)
+watching.hideArrivals = false
+watching.start = 0
+precondition(watching.arrival(at:0) == nil)
+let previousHost = try JSONDecoder().decode(Page.self,from:hostData)
+precondition(!previousHost.studio)
+print("Viewer layout and arrival tests passed")
+watching.liveFrame = true
+watching.liveCall = "Canal"
+watching.liveContact = "Contato"
+let settingsData = try JSONEncoder().encode(watching)
+let settingsPage = try JSONDecoder().decode(Page.self,from:settingsData)
+precondition(settingsPage == watching && previousHost.liveFrame == nil)
+print("Live preferences tests passed")

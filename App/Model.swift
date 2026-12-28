@@ -49,6 +49,8 @@ struct Page: Codable, Equatable {
     var stories = [Story]()
     var keys:[String] { items.map(\.image)+[avatar]+stories.flatMap { $0.keys } }
     var liveName:String?, liveBadge:String?, liveFront:Bool?
+    var liveStudio:Bool?, hideArrivals:Bool?
+    var liveFrame:Bool?, liveContact:String?, liveCall:String?
     var start = 10, peak = 5000, seconds = 60
     var chat = "bia_07   Cheguei ❤️\nleo_12   Manda um salve pra galera!\nju.21   Kkkkkkk 😂\ndani_32   Todo mundo on!\nteo_84   Bora 🔥\nisa_18   Boa demais essa página\ngui_42   Olha quem apareceu 👏"
     var items = [Entry]()
@@ -311,5 +313,19 @@ struct LiveChat {
         rows.append(LiveMessage(clean,author:author))
         if rows.count > 50 { rows.removeFirst(rows.count-50) }
         sent += 1
+    }
+}
+
+extension Page {
+    var studio:Bool { liveStudio == true }
+    func arrival(at seconds:Int) -> Spectator? {
+        guard !studio,hideArrivals != true,seconds >= 0,seconds%10 < 4 else { return nil }
+        let window = seconds/10
+        let current = liveCount(seconds)
+        guard current > 0,window == 0 || current > liveCount((window-1)*10) else { return nil }
+        let source = activeStories.first ?? Story()
+        let size = min(current,100)
+        let index = (min(2,size-1)+window) % size
+        return source.person(index)
     }
 }

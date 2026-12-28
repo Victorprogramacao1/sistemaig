@@ -37,6 +37,7 @@ struct LivePanelView:View {
         Section {
             LabeledContent("Tempo",value:"\(room.elapsed) s")
             LabeledContent("Pessoas agora",value:number(count))
+            LabeledContent("Corações enviados",value:number(room.hearts))
             LabeledContent("Pico até agora",value:number(max(count,room.highest)))
             Toggle("Mostrar público",isOn:$room.showCount)
             Toggle("Mostrar comentários",isOn:$room.showChat)

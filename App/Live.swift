@@ -44,6 +44,7 @@ enum LivePanel:String,Identifiable {
 struct LiveRoom {
     var front = false, camera = true, muted = false, showChat = true, showCount = true
     var elapsed = 0, highest = 0
+    var hearts = 0
     var chat = LiveChat()
     var guest:Spectator?
     var invited = Set<String>()
@@ -171,7 +172,11 @@ struct Live:View {
         GeometryReader { box in
             ZStack {
                 VStack(spacing:1) {
-                    video(s).frame(maxWidth:.infinity,maxHeight:.infinity)
+                    if page.liveFrame == true && room.guest == nil && !composing && countdown == 0 {
+                        framedVideo(s,box.size.height)
+                    } else {
+                        video(s).frame(maxWidth:.infinity,maxHeight:.infinity)
+                    }
                     if let guest = room.guest {
                         ZStack {
                             Color(white:0.13)
@@ -227,6 +232,7 @@ struct Live:View {
             Text("Duração de \(room.elapsed) s")
             Text("Pico de \(number(room.highest)) espectadores")
             Text("\(room.chat.sent) comentários")
+            if room.hearts > 0 { Label(number(room.hearts),systemImage:"heart.fill") }
             Button("Voltar ao perfil") { dismiss() }.buttonStyle(.borderedProminent)
         }.frame(maxWidth:.infinity,maxHeight:.infinity)
     }
@@ -263,5 +269,42 @@ struct LiveEffect:View {
                 }
             }
         }
+    }
+}
+
+extension Live {
+    func framedVideo(_ s:CGFloat,_ height:CGFloat) -> some View {
+        let top = height*0.335
+        let middle = height*0.328
+        let phone = (page.liveContact ?? "").trimmingCharacters(in:.whitespacesAndNewlines)
+        let call = (page.liveCall ?? "").trimmingCharacters(in:.whitespacesAndNewlines)
+        return VStack(spacing:0) {
+            ZStack {
+                RadialGradient(colors:[Color(red:0.02,green:0.20,blue:0.91),Color(red:0,green:0.06,blue:0.43)],center:.center,startRadius:0,endRadius:410*s)
+                Photo(key:page.avatar,person:true).frame(width:top*0.54,height:top*0.54).clipShape(Circle())
+                    .overlay(Circle().stroke(.white.opacity(0.86),lineWidth:4*s))
+                    .shadow(color:.black.opacity(0.36),radius:10*s,y:7*s)
+                    .offset(y:37*s)
+            }.frame(height:top)
+            video(s).frame(height:middle)
+            VStack(spacing:8*s) {
+                Text(call.isEmpty ? "PARTICIPE AO VIVO" : call.uppercased())
+                    .font(.system(size:19*s,weight:.heavy)).italic().tracking(4*s)
+                if !phone.isEmpty {
+                    HStack(spacing:14*s) {
+                        Image(systemName:"phone.circle").font(.system(size:49*s))
+                        Text(phone).font(.system(size:45*s,weight:.black)).italic()
+                    }.foregroundStyle(Color(red:0.2,green:0.95,blue:1))
+                }
+                Text("SIGA NOSSAS REDES SOCIAIS").font(.system(size:22*s,weight:.heavy)).padding(.top,9*s)
+                HStack(spacing:9*s) {
+                    Image(systemName:"camera")
+                    Text("@"+page.username).italic()
+                }.font(.system(size:33*s,weight:.heavy))
+                Spacer(minLength:0)
+            }.lineLimit(1).minimumScaleFactor(0.52).padding(.horizontal,24*s).padding(.top,15*s)
+                .frame(maxWidth:.infinity,maxHeight:.infinity)
+                .background(LinearGradient(colors:[Color(red:0.01,green:0.09,blue:0.54),Color(red:0,green:0.025,blue:0.18)],startPoint:.top,endPoint:.bottom))
+        }.frame(height:height).clipped()
     }
 }
