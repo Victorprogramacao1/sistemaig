@@ -110,7 +110,7 @@ struct Profile:View {
                 ForEach(Panel.allCases) { section in
                     Button("Editar • "+section.rawValue) { edit(section) }
                 }
-                Button("Iniciar live simulada") { screen = .live }
+                Button("Iniciar Live") { screen = .live }
             }
             .alert("Mensagens",isPresented:$notice) { Button("OK") {} }
                 message: { Text("Nenhuma conversa nesta simulação local.") }

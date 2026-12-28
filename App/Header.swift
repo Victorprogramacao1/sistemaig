@@ -13,7 +13,7 @@ extension Profile {
                         path.addCurve(to:CGPoint(x:24*s,y:25*s),control1:CGPoint(x:33*s,y:-10*s),control2:CGPoint(x:25*s,y:6*s))
                         path.addCurve(to:CGPoint(x:38*s,y:17*s),control1:CGPoint(x:38*s,y:-6*s),control2:CGPoint(x:26*s,y:40*s))
                     }.stroke(.blue,style:StrokeStyle(lineWidth:4*s,lineCap:.round,lineJoin:.round)).frame(width:39*s,height:28*s).frame(width:74*s,height:82*s)
-                }.accessibilityLabel("Live simulada")
+                }.accessibilityLabel("Live")
                 Button { menu = true } label: {
                     Image(systemName:"line.3.horizontal").frame(width:74*s,height:82*s)
                 }.accessibilityLabel("Menu")

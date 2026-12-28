@@ -58,20 +58,20 @@ struct Live: View {
             Color.black.ignoresSafeArea()
             if let ended {
                 VStack(spacing:20) {
-                    Text("Simulação encerrada").font(.title2.bold())
+                    Text("Live encerrada").font(.title2.bold())
                     Text("Duração de \(ended) s")
                     Text("Pico de \(number(count(ended))) espectadores")
                     Button("Voltar ao perfil") { dismiss() }.buttonStyle(.bordered)
                 }
             } else {
                 if allowed == true { Preview(front:front).id(front).ignoresSafeArea() }
-                else if allowed == false { Text("Simulação sem câmera") }
+                else if allowed == false { Text("Live sem câmera") }
                 LinearGradient(colors:[.black.opacity(0.55),.clear,.black.opacity(0.8)],startPoint:.top,endPoint:.bottom).ignoresSafeArea()
                 TimelineView(.periodic(from:began,by:1)) { tick in
                     let t = max(0,Int(tick.date.timeIntervalSince(began)))
                     VStack(alignment:.leading,spacing:14) {
                         HStack {
-                            Text("LIVE SIMULADA").font(.caption.bold()).padding(6).background(.pink,in:Capsule())
+                            Text("LIVE").font(.caption.bold()).padding(6).background(.pink,in:Capsule())
                             Label(number(count(t)),systemImage:"eye").font(.subheadline.bold())
                             Spacer()
                             Button("Encerrar") { ended = t }

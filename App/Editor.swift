@@ -187,7 +187,7 @@ struct Editor: View {
         StoryList(p:$p)
     }
     var live:some View {
-        Section("Live simulada") {
+        Section("Live") {
             CountField("Público inicial",$p.start)
             CountField("Pico de pessoas",$p.peak)
             CountField("Segundos até o pico",$p.seconds)
