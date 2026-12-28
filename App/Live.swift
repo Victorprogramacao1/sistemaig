@@ -81,7 +81,6 @@ struct Live: View {
                             Text(comments[i % comments.count]).font(.subheadline.bold()).lineLimit(2).shadow(radius:3) }
                         }
                         HStack {
-                            Text("Comentários fictícios").font(.caption)
                             Spacer()
                             Button { front.toggle() } label: { Image(systemName:"camera.rotate.fill").font(.title) }
                         }
