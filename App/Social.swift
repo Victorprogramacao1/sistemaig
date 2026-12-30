@@ -178,4 +178,4 @@ extension Profile {
             }
         }.padding(.bottom,148*s)
     }
-}\n
+}
