@@ -39,8 +39,17 @@ jobs:
           mkdir Payload
           cp -R out/Build/Products/Release-iphoneos/Social.app Payload/
           test -x Payload/Social.app/Social
-          zip -qr SocialSim-1.12.1-21.ipa Payload
+          zip -qr SocialSim-1.12.2-22.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: SocialSim-iOS
-          path: SocialSim-1.12.1-21.ipa
+          path: SocialSim-1.12.2-22.ipa
+      - name: Check Story generation in the iPhone simulator
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          sdk="$(xcrun --sdk iphonesimulator --show-sdk-version | cut -d. -f1)"
+          device="$(xcrun simctl list devices available -j | jq -r --arg prefix "iOS-$sdk-" '[.devices | to_entries[] | select(.key | contains($prefix)) | .value[] | select(.name | contains("iPhone"))] | sort_by(.name) | last | .udid')"
+          test "$device" != null
+          xcrun simctl boot "$device" || xcrun simctl bootstatus "$device"
+          xcodebuild -quiet -project Social.xcodeproj -scheme ProjectionSmoke -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO -derivedDataPath sim-out test

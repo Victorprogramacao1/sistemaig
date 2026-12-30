@@ -566,3 +566,30 @@ func testAutomaticStories() throws {
     print("Automatic Story series, estimates, navigation totals, edits and independent collections tests passed")
 }
 try testAutomaticStories()
+
+func testProjectionPreview() {
+    var source = Page()
+    precondition(source.initialProjectionText.isEmpty && source.projectionPreview(from:0).isEmpty)
+    var archived = Story(views:9000)
+    archived.archived = true
+    source.stories = [archived,Story(image:"one.jpg",views:2787),Story(),Story(),Story()]
+    let original = source
+    precondition(source.initialProjectionText == "2787")
+    let rows = source.projectionPreview(from:20000)
+    precondition(source == original)
+    precondition(rows.map(\.id) == source.activeStories.map(\.id))
+    precondition(rows.map(\.position) == [1,2,3,4])
+    precondition(rows.map { $0.estimate.views } == [20000,19800,19200,18100])
+    source.projectStories(from:20000)
+    precondition(source.activeStories.map(\.views) == rows.map { $0.estimate.views })
+    precondition(source.initialProjectionText == "20000" && source.stories[0] == archived)
+    source.deleteStory(at:1)
+    precondition(rows.first?.image == "one.jpg" && source.projectionPreview(from:1).count == 3)
+    source.activitySet = [Story(views:0)]
+    precondition(source.storyPage.initialProjectionText == "")
+    source.storyPage.projectStories(from:0)
+    precondition(source.storyPage.projectionPreview(from:0).first?.estimate.views == 0)
+    precondition(source.storyProjection == 20000)
+    print("Story draft, cancellation, preview snapshots and re-open tests passed")
+}
+testProjectionPreview()

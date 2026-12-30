@@ -121,3 +121,26 @@ extension Page {
         refreshProjectedStories()
     }
 }
+
+// Each row owns its snapshot. A Form can request a previous row during an edit.
+struct StoryPreview:Identifiable {
+    let id:UUID
+    let position:Int
+    let image:String
+    let estimate:StoryEstimate
+}
+
+extension Page {
+    var initialProjectionText:String {
+        let first = storyProjection ?? stories.first(where:{ $0.archived != true })?.views ?? 0
+        return first > 0 ? String(first) : ""
+    }
+
+    func projectionPreview(from total:Int) -> [StoryPreview] {
+        let active = activeStories
+        let estimates = StoryEstimate.series(first:total,count:active.count)
+        return zip(active,estimates).enumerated().map { offset,pair in
+            StoryPreview(id:pair.0.id,position:offset+1,image:pair.0.image,estimate:pair.1)
+        }
+    }
+}
