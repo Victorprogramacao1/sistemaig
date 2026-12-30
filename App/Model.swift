@@ -320,6 +320,7 @@ extension Page {
     mutating func installCollection(_ seed:Template) {
         refreshProfile(seed)
         if homeFeed == nil { homeFeed = seed.homeFeed }
+        else if let source = seed.homeFeed { homeFeed?.installPeople(source) }
         if threads == nil { threads = seed.threads ?? DMThread.demo }
         if notes == nil { notes = seed.notes ?? [] }
         if activitySet == nil,let set = seed.referenceStories,!set.isEmpty {

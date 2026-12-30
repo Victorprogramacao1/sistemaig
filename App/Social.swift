@@ -160,20 +160,7 @@ extension Profile {
                 Spacer()
                 Button { screen = .story } label: { Image(systemName:"heart") }
             }.padding(.horizontal,44*s).frame(height:82*s).font(.system(size:35*s)).id("home-top")
-            ScrollView(.horizontal,showsIndicators:false) {
-                HStack(spacing:0) {
-                    bubble("Seu story",p.avatar,true,s) { screen = .story }
-                    ForEach(p.scrollingFeed.people) { guest in
-                        bubble(guest.name,guest.avatar,false,s) { screen = .story }
-                    }
-                    if let first = p.activeStories.first {
-                        ForEach(0..<min(first.reach,10),id:\.self) { i in
-                            let guest = first.person(i)
-                            bubble(guest.handle,guest.avatar,false,s) { screen = .story }
-                        }
-                    }
-                }
-            }.frame(height:209*s)
+            StoryRail(page:$store.page,s:s) { screen = .story }
             HomePosts(page:$store.page,s:s)
             ForEach(p.items) { post in
                 HStack {
@@ -191,22 +178,4 @@ extension Profile {
             }
         }.padding(.bottom,148*s)
     }
-    func bubble(_ name:String,_ key:String,_ own:Bool,_ s:CGFloat,_ action:@escaping ()->Void) -> some View {
-        Button(action:action) {
-            VStack(spacing:7*s) {
-                Photo(key:key,person:true).frame(width:131*s,height:131*s).clipShape(Circle())
-                    .frame(width:153*s,height:153*s)
-                    .overlay { if !own { FeedRing(weight:6*s) } }
-                    .overlay(alignment:.bottomTrailing) {
-                        if own {
-                            Image(systemName:"plus.circle.fill").font(.system(size:41*s))
-                                .foregroundStyle(.white,Color(white:0.13))
-                                .background(Circle().fill(.white).padding(-3*s))
-                                .padding(10*s)
-                        }
-                    }
-                Text(name).font(.system(size:20*s)).lineLimit(1).minimumScaleFactor(0.85)
-            }.frame(width:172.5*s)
-        }
-    }
-}
+}\n

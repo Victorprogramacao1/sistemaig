@@ -467,3 +467,33 @@ feedReload.installCollection(streamSeed)
 precondition(feedReload.scrollingFeed.posts.isEmpty && feedReload.keys.contains("sim-slide.jpg"))
 precondition(!feedReload.keys.contains("sim-original.jpg"))
 print("Home feed migration, separate grid, reactions, sharing, attachments and persistence tests passed")
+
+var railSeed = streamSeed
+let originalPeople = [FeedPerson(name:"perfil.a",avatar:"local-avatar-a.png"),
+                      FeedPerson(name:"perfil.b",avatar:"local-avatar-b.png"),
+                      FeedPerson(name:"perfil.c",avatar:"local-avatar-c.png",hidden:true)]
+railSeed.homeFeed?.people = originalPeople + [FeedPerson(name:" PERFIL.B ")]
+railSeed.homeFeed?.peopleRevision = 1
+var railPage = feedTestPage
+let beforeRail = railPage
+railPage.installCollection(railSeed)
+precondition(railPage.scrollingFeed.people == originalPeople)
+precondition(railPage.storyRail.map(\.name) == ["perfil.a","perfil.b"])
+precondition(railPage.scrollingFeed.posts == beforeRail.scrollingFeed.posts)
+precondition(railPage.scrollingFeed.suggestions == beforeRail.scrollingFeed.suggestions)
+precondition(railPage.inbox == beforeRail.inbox && railPage.stories == beforeRail.stories)
+var editedGuest = originalPeople[0]
+editedGuest.avatar = "sim-guest.jpg"
+editedGuest.storyPhoto = "sim-guest-story.jpg"
+editedGuest.name = "alterado"
+railPage.scrollingFeed.updatePerson(editedGuest)
+railPage.scrollingFeed.people.swapAt(0,1)
+let railBytes = try JSONEncoder().encode(railPage)
+var restoredRail = try JSONDecoder().decode(Page.self,from:railBytes)
+restoredRail.installCollection(railSeed)
+precondition(restoredRail == railPage && restoredRail.storyRail.last == editedGuest)
+precondition(restoredRail.keys.contains("sim-guest.jpg") && restoredRail.keys.contains("sim-guest-story.jpg"))
+restoredRail.scrollingFeed.people.removeAll()
+restoredRail.installCollection(railSeed)
+precondition(restoredRail.storyRail.isEmpty)
+print("Story strip upgrade, visibility, ordering, deduplication and saved media tests passed")

@@ -4,6 +4,7 @@ struct FeedPerson: Codable, Equatable, Identifiable {
     var id = UUID()
     var name = "", avatar = "", detail = ""
     var following = false, hidden = false
+    var storyPhoto:String?
 }
 struct FeedReply: Codable, Equatable, Identifiable {
     var id = UUID()
@@ -46,9 +47,10 @@ struct HomeFeed: Codable, Equatable {
     var posts = [FeedPost]()
     var people = [FeedPerson]()
     var suggestions = [FeedPerson]()
+    var peopleRevision:Int?
     var keys:[String] {
         let media = posts.flatMap { [$0.avatar,$0.image,$0.second,$0.faces] }
-        return media + people.map(\.avatar) + suggestions.map(\.avatar)
+        return media + people.map(\.avatar) + people.compactMap(\.storyPhoto) + suggestions.map(\.avatar)
     }
 }
 extension Page {
@@ -64,5 +66,39 @@ extension Page {
         thread.save(DMLine(text:"@"+post.author,photo:photo))
         put(thread,first:true)
         homeFeed?.posts[i].shares += 1
+    }
+}
+
+extension HomeFeed {
+    // Older installations already have a feed with editable posts. Update the
+    // strip just once, independently of posts and suggestion preferences.
+    mutating func installPeople(_ source:HomeFeed) {
+        guard let version = source.peopleRevision,version > (peopleRevision ?? 0),
+              !source.people.isEmpty else { return }
+        var handles = Set<String>()
+        people = source.people.filter {
+            let name = $0.name.trimmingCharacters(in:.whitespacesAndNewlines).lowercased()
+            return !name.isEmpty && handles.insert(name).inserted
+        }
+        peopleRevision = version
+    }
+    var visiblePeople:[FeedPerson] { people.filter { !$0.hidden } }
+
+    mutating func updatePerson(_ person:FeedPerson) {
+        if let i = people.firstIndex(where:{ $0.id == person.id }) { people[i] = person }
+        else { people.append(person) }
+    }
+}
+
+extension Page {
+    var storyRail:[FeedPerson] {
+        if let homeFeed, homeFeed.peopleRevision != nil || !homeFeed.people.isEmpty {
+            return homeFeed.visiblePeople
+        }
+        guard let story = activeStories.first else { return [] }
+        return (0..<max(0,min(story.reach,10))).map { i in
+            let guest = story.person(i)
+            return FeedPerson(name:guest.handle,avatar:guest.avatar)
+        }
     }
 }
