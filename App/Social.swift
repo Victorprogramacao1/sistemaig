@@ -95,15 +95,17 @@ struct Profile:View {
                     }
                 }.id(timeline)
                 }
-                Dock(s:inbox ? 0.84*s : s,page:p,stream:timeline && !inbox,inbox:inbox) { index in
+                Dock(s:(inbox || timeline) ? 0.84*s : s,page:p,stream:timeline && !inbox,inbox:inbox) { index in
                     switch index {
-                    case 0: inbox = false; timeline = true
+                    case 0:
+                        if timeline && !inbox { withAnimation { proxy.scrollTo("home-top",anchor:.top) } }
+                        inbox = false; timeline = true
                     case 1: inbox = false; timeline = false; tab = 2; DispatchQueue.main.async { proxy.scrollTo("tabs",anchor:.top) }
                     case 2: inbox = true
                     case 3: search = true
                     default: inbox = false; timeline = false; tab = 0; DispatchQueue.main.async { proxy.scrollTo("start",anchor:.top) }
                     }
-                }.padding(.bottom,(inbox ? 45 : 37)*s)
+                }.padding(.bottom,((inbox || timeline) ? 45 : 37)*s)
             }
         }.buttonStyle(.plain).tint(.black).foregroundStyle(.black)
     }
@@ -152,21 +154,27 @@ extension Profile {
             HStack {
                 Button { create = true } label: { Image(systemName:"plus") }
                 Spacer()
-                Text("Social Sim").font(.system(size:37*s,weight:.bold,design:.serif)).italic()
+                if let title = Media.load("feed:title") {
+                    Image(uiImage:title).resizable().frame(width:201*s,height:49*s).accessibilityLabel("Início")
+                } else { Text("Social Sim").font(.system(size:37*s,weight:.bold,design:.serif)).italic() }
                 Spacer()
                 Button { screen = .story } label: { Image(systemName:"heart") }
-            }.padding(.horizontal,32*s).frame(height:80*s).font(.system(size:35*s))
+            }.padding(.horizontal,44*s).frame(height:82*s).font(.system(size:35*s)).id("home-top")
             ScrollView(.horizontal,showsIndicators:false) {
-                HStack(spacing:16*s) {
+                HStack(spacing:0) {
                     bubble("Seu story",p.avatar,true,s) { screen = .story }
+                    ForEach(p.scrollingFeed.people) { guest in
+                        bubble(guest.name,guest.avatar,false,s) { screen = .story }
+                    }
                     if let first = p.activeStories.first {
                         ForEach(0..<min(first.reach,10),id:\.self) { i in
                             let guest = first.person(i)
                             bubble(guest.handle,guest.avatar,false,s) { screen = .story }
                         }
                     }
-                }.padding(.horizontal,10*s).padding(.vertical,12*s)
-            }
+                }
+            }.frame(height:209*s)
+            HomePosts(page:$store.page,s:s)
             ForEach(p.items) { post in
                 HStack {
                     Button { timeline = false } label: {
@@ -185,14 +193,20 @@ extension Profile {
     }
     func bubble(_ name:String,_ key:String,_ own:Bool,_ s:CGFloat,_ action:@escaping ()->Void) -> some View {
         Button(action:action) {
-            VStack(spacing:10*s) {
-                Photo(key:key,person:true).frame(width:127*s,height:127*s).clipShape(Circle())
-                    .padding(8*s).overlay(Circle().stroke(own ? Color.gray.opacity(0.3) : .pink,lineWidth:5*s))
+            VStack(spacing:7*s) {
+                Photo(key:key,person:true).frame(width:131*s,height:131*s).clipShape(Circle())
+                    .frame(width:153*s,height:153*s)
+                    .overlay { if !own { FeedRing(weight:6*s) } }
                     .overlay(alignment:.bottomTrailing) {
-                        if own { Image(systemName:"plus.circle.fill").font(.system(size:39*s)).foregroundStyle(.white,.black) }
+                        if own {
+                            Image(systemName:"plus.circle.fill").font(.system(size:41*s))
+                                .foregroundStyle(.white,Color(white:0.13))
+                                .background(Circle().fill(.white).padding(-3*s))
+                                .padding(10*s)
+                        }
                     }
-                Text(name).font(.system(size:20*s)).lineLimit(1)
-            }.frame(width:149*s)
+                Text(name).font(.system(size:20*s)).lineLimit(1).minimumScaleFactor(0.85)
+            }.frame(width:172.5*s)
         }
     }
 }

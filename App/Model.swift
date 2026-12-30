@@ -3,6 +3,7 @@ import Foundation
 struct Template: Decodable {
     var threads:[DMThread]?
     var notes:[DMNote]?
+    var homeFeed:HomeFeed?
     let handle, name, bio, note: String
     let posts, followers, following, views: Int
     var collection:[Story]?
@@ -58,6 +59,7 @@ struct Page: Codable, Equatable {
     var inboxCount:Int?
     var threads:[DMThread]?
     var notes:[DMNote]?
+    var homeFeed:HomeFeed?
     var messageCount:Int {
         get { max(0,inboxCount ?? threads?.filter { $0.unread }.count ?? 1) }
         set { inboxCount = max(0,newValue) }
@@ -69,7 +71,8 @@ struct Page: Codable, Equatable {
     var activityInterpolation:Bool?, activitySync:Bool?
     var keys:[String] {
         let allStories = stories + (activitySet ?? [])
-        return items.map(\.image)+[avatar]+allStories.flatMap { $0.keys } + inboxMedia
+        let profileKeys = items.map(\.image) + [avatar] + allStories.flatMap { $0.keys }
+        return profileKeys + inboxMedia + (homeFeed?.keys ?? [])
     }
     var usesActivitySet:Bool {
         get { activitySet != nil && showActivitySet != false }
@@ -316,6 +319,7 @@ extension Page {
     }
     mutating func installCollection(_ seed:Template) {
         refreshProfile(seed)
+        if homeFeed == nil { homeFeed = seed.homeFeed }
         if threads == nil { threads = seed.threads ?? DMThread.demo }
         if notes == nil { notes = seed.notes ?? [] }
         if activitySet == nil,let set = seed.referenceStories,!set.isEmpty {

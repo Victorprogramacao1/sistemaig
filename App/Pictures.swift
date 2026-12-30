@@ -61,6 +61,7 @@ enum Media {
     })
     static func load(_ key:String,small:Bool = false) -> UIImage? {
         guard !key.isEmpty else { return nil }
+        if key.hasPrefix("feed:") { return FeedImages.load(key) }
         if key.hasPrefix("inbox:"),let i = Int(key.dropFirst(6)),contacts.indices.contains(i) { return contacts[i] }
         if key.hasPrefix("portrait:"),let i = Int(key.dropFirst(9)),ActivityAssets.portraits.indices.contains(i) { return ActivityAssets.portraits[i] }
         if key.hasPrefix("cover:"),let i = Int(key.dropFirst(6)),ActivityAssets.covers.indices.contains(i) { return ActivityAssets.covers[i] }

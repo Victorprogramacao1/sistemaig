@@ -430,3 +430,40 @@ for item in dmAgain.inbox { dmAgain.deleteThread(item.id) }
 dmAgain.installCollection(seed)
 precondition(dmAgain.inbox.isEmpty && dmAgain.messageCount == 0)
 print("Inbox upgrade, read status, filtering, attachments, editing and deletion tests passed")
+
+var streamSeed = seed
+var firstPost = FeedPost(author:"demo",image:"sim-original.jpg",second:"sim-slide.jpg",likes:116000,comments:2125)
+let sampleFeed = HomeFeed(posts:[firstPost],people:[FeedPerson(name:"exemplo",avatar:"sim-face.jpg")])
+streamSeed.homeFeed = sampleFeed
+var feedTestPage = dm
+let previousGrid = feedTestPage.items
+let previousStoryList = feedTestPage.stories
+let previousInbox = feedTestPage.inbox
+feedTestPage.installCollection(streamSeed)
+precondition(feedTestPage.homeFeed == sampleFeed && feedTestPage.inbox == previousInbox)
+precondition(feedTestPage.items == previousGrid && feedTestPage.stories == previousStoryList)
+precondition(feedTestPage.keys.contains("sim-face.jpg") && feedTestPage.keys.contains("sim-slide.jpg"))
+firstPost.toggleLike()
+firstPost.toggleRepost()
+precondition(firstPost.likes == 116001 && firstPost.reposts == 1 && firstPost.liked)
+firstPost.toggleLike()
+firstPost.toggleRepost()
+precondition(firstPost.likes == 116000 && firstPost.reposts == 0)
+firstPost.reply("   ",as:"user")
+firstPost.reply("Oi",as:"user")
+precondition(firstPost.comments == 2126 && firstPost.replies.count == 1)
+firstPost.removeReply(firstPost.replies[0].id)
+precondition(firstPost.comments == 2125 && firstPost.replies.isEmpty)
+let recipientID = feedTestPage.inbox.last!.id
+feedTestPage.sharePost(firstPost.id,photo:"sim-slide.jpg",to:recipientID)
+precondition(feedTestPage.inbox.first?.lines.last?.photo == "sim-slide.jpg" && feedTestPage.scrollingFeed.posts[0].shares == 1)
+feedTestPage.scrollingFeed.posts[0].saved = true
+let feedData = try JSONEncoder().encode(feedTestPage)
+var feedReload = try JSONDecoder().decode(Page.self,from:feedData)
+feedReload.installCollection(streamSeed)
+precondition(feedReload == feedTestPage)
+feedReload.scrollingFeed.posts.removeAll()
+feedReload.installCollection(streamSeed)
+precondition(feedReload.scrollingFeed.posts.isEmpty && feedReload.keys.contains("sim-slide.jpg"))
+precondition(!feedReload.keys.contains("sim-original.jpg"))
+print("Home feed migration, separate grid, reactions, sharing, attachments and persistence tests passed")
