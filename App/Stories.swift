@@ -22,6 +22,13 @@ struct StoryHub:View {
     @GestureState private var slide:CGFloat = 0
     let blue = Color(red:65/255,green:80/255,blue:246/255)
     let background = Color(red:240/255,green:242/255,blue:245/255)
+    init(p:Binding<Page>) {
+        _p = p
+        let page = p.wrappedValue
+        _selected = State(initialValue:page.initialStoryID)
+        _audience = State(initialValue:true)
+        _activity = State(initialValue:page.usesActivitySet)
+    }
     var list:[Story] { p.activeStories }
     var position:Int { list.firstIndex { $0.id == selected } ?? 0 }
     var index:Int? {
@@ -36,7 +43,7 @@ struct StoryHub:View {
     }
     func show(_ value:Bool) {
         withAnimation(.easeInOut(duration:0.23)) {
-            if value { audience = false }
+            if value { audience = true }
             activity = value
         }
     }
@@ -188,8 +195,8 @@ struct StoryHub:View {
                 Button { modal = .edit } label: { StoryGear(s:s).frame(width:44*s,height:44*s).contentShape(Rectangle()) }
                     .accessibilityLabel("Editar Story")
                 Spacer()
-                Button { show(false) } label: { StorySymbol.close.icon(24*s).frame(width:44*s,height:44*s).contentShape(Rectangle()) }
-                    .accessibilityLabel("Voltar ao Story")
+                Button { if p.usesActivitySet { dismiss() } else { show(false) } } label: { StorySymbol.close.icon(24*s).frame(width:44*s,height:44*s).contentShape(Rectangle()) }
+                    .accessibilityLabel(p.usesActivitySet ? "Voltar ao perfil" : "Voltar ao Story")
             }.padding(.horizontal,2*s).padding(.top,2*s)
             VStack(spacing:0) {
                 Spacer()
@@ -280,7 +287,11 @@ struct StoryHub:View {
         LazyVStack(alignment:.leading,spacing:0) {
             Button { modal = .boost } label: {
                 HStack(spacing:12*s) {
-                    StorySymbol.trend.icon(24*s,stroke:1.8).frame(width:48*s,height:48*s)
+                    Group {
+                        if ActivityAssets.glyph(8) != nil {
+                            ActivityGlyph(index:8,size:24*s)
+                        } else { StorySymbol.trend.icon(24*s,stroke:1.8) }
+                    }.frame(width:48*s,height:48*s)
                         .overlay(Circle().strokeBorder(.gray.opacity(0.28),lineWidth:s))
                     Text("Turbinar este story").font(.system(size:14*s,weight:.semibold))
                     Spacer()
@@ -308,7 +319,7 @@ struct StoryHub:View {
                     }.frame(height:48*s).contentShape(Rectangle())
                 }
                 Button { modal = .comments } label: {
-                    comment(story,first,s,preview:true).frame(height:63*s)
+                    comment(story,first,s,preview:true).frame(height:62*s)
                 }
             }
             Text("Quem viu este story").font(.system(size:16*s,weight:.bold)).frame(height:48*s)
@@ -401,7 +412,9 @@ struct GuestRow:View {
             }.accessibilityLabel("Opções de "+person.handle)
             Button(action:message) {
                 Group {
-                    if person.message.isEmpty { StorySymbol.plane.icon(24*s,stroke:1.85) }
+                    if person.message.isEmpty && ActivityAssets.glyph(9) != nil {
+                        ActivityGlyph(index:9,size:24*s)
+                    } else if person.message.isEmpty { StorySymbol.plane.icon(24*s,stroke:1.85) }
                     else { Image(systemName:"paperplane.fill").font(.system(size:20*s)) }
                 }.frame(width:40*s,height:44*s).contentShape(Rectangle())
             }.accessibilityLabel("Mensagem para "+person.handle)

@@ -187,8 +187,18 @@ struct Editor: View {
             }.onMove { p.items.move(fromOffsets:$0,toOffset:$1) }
         }
     }
-    var story:some View {
-        StoryList(p:$p)
+    @ViewBuilder var story:some View {
+        if p.activitySet != nil {
+            Section {
+                Picker("Sequência",selection:$p.usesActivitySet) {
+                    Text("Referência").tag(true)
+                    Text("Meus Stories").tag(false)
+                }.pickerStyle(.segmented)
+            } footer: {
+                Text("A foto do perfil abre a sequência escolhida. Cada sequência mantém suas próprias edições.")
+            }
+        }
+        StoryList(p:$p.storyPage).id(p.usesActivitySet)
     }
     var live:some View {
         LiveSettings(page:$p)

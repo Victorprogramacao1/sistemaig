@@ -17,7 +17,11 @@ enum ActivityAssets {
         CGRect(x:765,y:325,width:168,height:251),
         CGRect(x:945,y:325,width:168,height:251)
     ])
-    static let masks:[UIImage?] = sheet.prefix(8).enumerated().map { index,photo in
+    static let controls = Media.cut("ReactionsSheet","webp",[
+        CGRect(x:46,y:516,width:40,height:40),
+        CGRect(x:643,y:945,width:40,height:40)
+    ])
+    static let masks:[UIImage?] = (Array(sheet.prefix(8)) + controls).enumerated().map { index,photo in
         guard let source = photo?.cgImage else { return nil }
         let w = source.width, h = source.height
         guard let context = CGContext(data:nil,width:w,height:h,bitsPerComponent:8,bytesPerRow:w*4,
@@ -32,7 +36,7 @@ enum ActivityAssets {
             pixels[i] = 0
             pixels[i+1] = 0
             pixels[i+2] = 0
-            pixels[i+3] = UInt8(clamping:alpha)
+            pixels[i+3] = UInt8(clamping:index >= 8 && alpha < 12 ? 0 : alpha)
         }
         guard let image = context.makeImage() else { return nil }
         return UIImage(cgImage:image,scale:3,orientation:.up).withRenderingMode(.alwaysTemplate)

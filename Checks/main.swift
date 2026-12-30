@@ -323,3 +323,41 @@ let sampleEncoded = try JSONEncoder().encode(samplePage)
 let sampleReloaded = try JSONDecoder().decode(Page.self,from:sampleEncoded)
 precondition(sampleReloaded.stories.first?.reshareCount == 3 && sampleReloaded.stories.first?.note == "Comentário salvo")
 print("Story reference, number formats, reshares and photo fallback tests passed")
+
+var withSet = seed
+var activityExamples = (0..<4).map { _ in Story() }
+for i in activityExamples.indices {
+    activityExamples[i].reach = [4297,4080,747,324][i]
+}
+activityExamples[1].reshareCount = 3
+activityExamples[1].note = "Comentário"
+withSet.referenceStories = activityExamples
+var upgraded = Page()
+upgraded.hasCollection = true
+var savedStory = Story()
+savedStory.image = "sim-previous.jpg"
+savedStory.movie = "sim-previous.mov"
+savedStory.reach = 5800
+upgraded.stories = [savedStory]
+upgraded.installCollection(withSet)
+precondition(upgraded.usesActivitySet && upgraded.storyPage.initialStoryID == activityExamples[1].id)
+precondition(upgraded.storyPage.activeStories.map(\.thumbnailCount) == ["4.297","4.080","747","324"])
+precondition(upgraded.storyPage.stories[1].reshareCount == 3)
+upgraded.storyPage.stories[1].reach = 4012
+upgraded.storyPage.stories[1].image = "sim-activity.jpg"
+upgraded.storyPage.stories[1].note = "Salvo"
+upgraded.storyPage.autoViews = false
+upgraded.usesActivitySet = false
+precondition(upgraded.storyPage.stories == [savedStory] && upgraded.autoViews)
+precondition(upgraded.keys.contains("sim-activity.jpg") && upgraded.keys.contains("sim-previous.mov"))
+upgraded.storyPage.stories[0].reach = 5900
+let persisted = try JSONEncoder().encode(upgraded)
+var reopened = try JSONDecoder().decode(Page.self,from:persisted)
+reopened.installCollection(withSet)
+precondition(!reopened.usesActivitySet && reopened.storyPage.stories[0].reach == 5900)
+reopened.usesActivitySet = true
+precondition(reopened.storyPage.stories[1].reach == 4012 && reopened.storyPage.stories[1].note == "Salvo")
+reopened.storyPage.stories.removeAll()
+reopened.installCollection(withSet)
+precondition(reopened.storyPage.initialStoryID == nil && reopened.stories.count == 1)
+print("Direct audience opening and separate Story library tests passed")

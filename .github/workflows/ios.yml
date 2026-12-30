@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
       - name: Test profile editing and migration
@@ -39,8 +39,8 @@ jobs:
           mkdir Payload
           cp -R out/Build/Products/Release-iphoneos/Social.app Payload/
           test -x Payload/Social.app/Social
-          zip -qr SocialSim-1.9.2-14.ipa Payload
+          zip -qr SocialSim-1.9.3-15.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: SocialSim-iOS
-          path: SocialSim-1.9.2-14.ipa
+          path: SocialSim-1.9.3-15.ipa

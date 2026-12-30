@@ -12,12 +12,6 @@ struct StoryList:View {
             Button { let item = Story(); p.stories.append(item); target = item } label: {
                 Label("Novo Story",systemImage:"plus.circle.fill")
             }
-            if let examples = Template.embedded?.referenceStories,
-               examples.contains(where:{ sample in !p.stories.contains(where:{ $0.id == sample.id }) }) {
-                Button { p.addReferenceStories(examples) } label: {
-                    Label("Adicionar sequência das imagens",systemImage:"rectangle.stack.badge.plus")
-                }
-            }
             ForEach(p.stories) { story in
                 Button { target = story } label: {
                     HStack {
@@ -37,7 +31,7 @@ struct StoryList:View {
                     }.tint(.indigo)
                 }
             }.onMove { p.stories.move(fromOffsets:$0,toOffset:$1) }
-        } header: { Text("Stories") } footer: { Text("Abra a foto do perfil e deslize para cima para ver os gráficos e quem viu cada Story. Deslize uma linha para arquivar ou exibir um Story.") }
+        } header: { Text("Stories") } footer: { Text(p.usesActivitySet ? "A referência abre direto na lista de pessoas. Toque em um Story para editar ou deslize para arquivar." : "Abra a foto do perfil e deslize para cima para ver a atividade. Deslize uma linha para arquivar ou exibir um Story.") }
         .sheet(item:$target) { item in
             if let i = p.stories.firstIndex(where:{ $0.id == item.id }) {
                 StoryForm(page:$p,index:i)

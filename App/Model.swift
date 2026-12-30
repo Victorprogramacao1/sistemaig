@@ -49,7 +49,44 @@ struct Page: Codable, Equatable {
     var hasCollection:Bool?, badge:Bool?
     var automaticViews:Bool?, syncStoryPeople:Bool?
     var stories = [Story]()
-    var keys:[String] { items.map(\.image)+[avatar]+stories.flatMap { $0.keys } }
+    var activitySet:[Story]?
+    var showActivitySet:Bool?
+    var activityInterpolation:Bool?, activitySync:Bool?
+    var keys:[String] {
+        let allStories = stories + (activitySet ?? [])
+        return items.map(\.image)+[avatar]+allStories.flatMap { $0.keys }
+    }
+    var usesActivitySet:Bool {
+        get { activitySet != nil && showActivitySet != false }
+        set { showActivitySet = newValue }
+    }
+    // Keep the original library, including archived content and movies, independent.
+    // Both the editor and the viewer use the same writable projection.
+    var storyPage:Page {
+        get {
+            guard usesActivitySet,let set = activitySet else { return self }
+            var displayed = self
+            displayed.stories = set
+            displayed.automaticViews = activityInterpolation ?? false
+            displayed.syncStoryPeople = activitySync
+            return displayed
+        }
+        set {
+            if usesActivitySet {
+                activitySet = newValue.stories
+                activityInterpolation = newValue.automaticViews
+                activitySync = newValue.syncStoryPeople
+            } else {
+                stories = newValue.stories
+                automaticViews = newValue.automaticViews
+                syncStoryPeople = newValue.syncStoryPeople
+            }
+        }
+    }
+    var initialStoryID:UUID? {
+        let visible = activeStories
+        return usesActivitySet && visible.count > 1 ? visible[1].id : visible.first?.id
+    }
     var liveName:String?, liveBadge:String?, liveFront:Bool?
     var liveStudio:Bool?, hideArrivals:Bool?
     var livePin:String?, liveInterval:Int?
@@ -244,6 +281,9 @@ extension Page {
     }
     var activeStories:[Story] { stories.filter { $0.archived != true } }
     mutating func installCollection(_ seed:Template) {
+        if activitySet == nil,let set = seed.referenceStories,!set.isEmpty {
+            activitySet = set
+        }
         guard hasCollection != true,let collection = seed.collection,!collection.isEmpty else { return }
         for i in stories.indices where stories[i].image.hasPrefix("story:") { stories[i].archived = true }
         stories.insert(contentsOf:collection,at:0)

@@ -130,7 +130,7 @@ struct Profile:View {
                 case .settings(let panel): Editor(p:$store.page,panel:panel)
                 case .entry(let id): PostEditor(p:$store.page,id:id)
                 case .live: Live(page:$store.page)
-                case .story: StoryHub(p:$store.page)
+                case .story: StoryHub(p:$store.page.storyPage)
                 case .post(let id): Viewer(p:$store.page,id:id)
                 }
             }
