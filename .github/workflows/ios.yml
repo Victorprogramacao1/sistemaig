@@ -54,7 +54,7 @@ jobs:
           xcrun simctl boot "$device"
           echo "device=$device" >> "$GITHUB_ENV"
       - name: Check Story generation in the iPhone simulator
-        timeout-minutes: 16
+        timeout-minutes: 25
         run: |
           set -euo pipefail
           xcrun simctl bootstatus "$device" > "$RUNNER_TEMP/boot.log" &

@@ -52,8 +52,17 @@ final class ProjectionTests:XCTestCase {
         tap("projection.cancel")
         tap("Novo Story")
         XCTAssertTrue(app.buttons["Tirar foto"].firstMatch.waitForExistence(timeout:15))
-        tap("Concluir")
-        XCTAssertTrue(app.buttons["Novo Story"].firstMatch.waitForExistence(timeout:15))
+        // Both navigation bars have a Concluir button. The one behind the
+        // Story form is still discoverable by accessibility but cannot be tapped.
+        let done = app.buttons.matching(identifier:"Concluir").allElementsBoundByIndex
+        guard let foreground = done.last(where: { $0.isHittable }) else {
+            XCTFail("O editor não apresentou um botão Concluir acessível")
+            return
+        }
+        foreground.tap()
+        let newStory = app.buttons["Novo Story"].firstMatch
+        XCTAssertTrue(newStory.waitForExistence(timeout:15))
+        XCTAssertTrue(newStory.isHittable)
         XCTAssertEqual(app.state,.runningForeground)
     }
 }
