@@ -3,6 +3,7 @@ struct Dock: View {
     let s:CGFloat
     let page:Page
     let stream:Bool
+    var inbox = false
     let action:(Int)->Void
     private let symbols = ["house","play.rectangle","paperplane","magnifyingglass","person.circle"]
     private let titles = ["Início","Reels","Mensagens","Pesquisar","Perfil"]
@@ -11,13 +12,14 @@ struct Dock: View {
             ForEach(0..<5,id:\.self) { i in
                 Button { action(i) } label: {
                     ZStack {
-                        if i == (stream ? 0 : 4) {
-                            Capsule().fill(.black.opacity(0.11))
+                        if i == (inbox ? 2 : (stream ? 0 : 4)) {
+                            Capsule().fill(.black.opacity(inbox ? 0.06 : 0.11))
                                 .frame(width:136*s,height:82*s)
                         }
                         if i == 4 {
                             Photo(key:page.avatar,person:true).frame(width:44*s,height:44*s).clipShape(Circle())
                         } else if i == 2 {
+                            if inbox { ProfileSend().fill().frame(width:44*s,height:44*s) }
                             ProfileSend().stroke(style:StrokeStyle(lineWidth:3.5*s,lineCap:.round,lineJoin:.round))
                                 .frame(width:44*s,height:44*s)
                         } else if i == 0 && stream {

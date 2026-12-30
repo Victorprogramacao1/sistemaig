@@ -56,8 +56,12 @@ enum Media {
     static let faces = cut("Audience","webp",(0..<9).map { i in
         CGRect(x:27,y:681+i*99,width:71,height:i == 8 ? 63 : 71)
     })
+    static let contacts = cut("InboxSheet","webp",[291,410,528,647,766,884,1003,1122,1240,1359].map { y in
+        CGRect(x:28,y:y-45,width:90,height:90)
+    })
     static func load(_ key:String,small:Bool = false) -> UIImage? {
         guard !key.isEmpty else { return nil }
+        if key.hasPrefix("inbox:"),let i = Int(key.dropFirst(6)),contacts.indices.contains(i) { return contacts[i] }
         if key.hasPrefix("portrait:"),let i = Int(key.dropFirst(9)),ActivityAssets.portraits.indices.contains(i) { return ActivityAssets.portraits[i] }
         if key.hasPrefix("cover:"),let i = Int(key.dropFirst(6)),ActivityAssets.covers.indices.contains(i) { return ActivityAssets.covers[i] }
         if key.hasPrefix("sample:"),let i = Int(key.dropFirst(7)),samples.indices.contains(i) { return samples[i] }
@@ -84,7 +88,7 @@ final class Store: ObservableObject {
                 try data.write(to:Media.directory.appendingPathComponent(key),options:.atomic)
                 let old = Set(oldValue.keys)
                 let new = Set(page.keys)
-                for path in old.subtracting(new) where path.hasPrefix("sim-") && (path.hasSuffix(".jpg") || path.hasSuffix(".mov")) {
+                for path in old.subtracting(new) where path.hasPrefix("sim-") && (path.hasSuffix(".jpg") || path.hasSuffix(".mov") || path.hasSuffix(".m4a")) {
                     try? FileManager.default.removeItem(at:Media.directory.appendingPathComponent(path))
                 }
             } catch { failed = true }
@@ -94,7 +98,7 @@ final class Store: ObservableObject {
     init() {
         let file = Media.directory.appendingPathComponent(key)
         if let data = try? Data(contentsOf:file),var p = try? JSONDecoder().decode(Page.self,from:data) {
-            if let seed = Template.embedded { p.installCollection(seed) }
+            p.installCollection(Template.embedded ?? .demo)
             page = p
         }
         else { page = Page.initial(Template.embedded ?? .demo,prefix:Template.prefix,defaults:.standard,directory:Media.directory) }

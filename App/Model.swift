@@ -1,6 +1,8 @@
 import Foundation
 
 struct Template: Decodable {
+    var threads:[DMThread]?
+    var notes:[DMNote]?
     let handle, name, bio, note: String
     let posts, followers, following, views: Int
     var collection:[Story]?
@@ -54,8 +56,10 @@ struct Page: Codable, Equatable {
     var hasCollection:Bool?, badge:Bool?
     var appliedProfileRevision:Int?
     var inboxCount:Int?
+    var threads:[DMThread]?
+    var notes:[DMNote]?
     var messageCount:Int {
-        get { max(0,inboxCount ?? 1) }
+        get { max(0,inboxCount ?? threads?.filter { $0.unread }.count ?? 1) }
         set { inboxCount = max(0,newValue) }
     }
     var automaticViews:Bool?, syncStoryPeople:Bool?
@@ -65,7 +69,7 @@ struct Page: Codable, Equatable {
     var activityInterpolation:Bool?, activitySync:Bool?
     var keys:[String] {
         let allStories = stories + (activitySet ?? [])
-        return items.map(\.image)+[avatar]+allStories.flatMap { $0.keys }
+        return items.map(\.image)+[avatar]+allStories.flatMap { $0.keys } + inboxMedia
     }
     var usesActivitySet:Bool {
         get { activitySet != nil && showActivitySet != false }
@@ -312,6 +316,8 @@ extension Page {
     }
     mutating func installCollection(_ seed:Template) {
         refreshProfile(seed)
+        if threads == nil { threads = seed.threads ?? DMThread.demo }
+        if notes == nil { notes = seed.notes ?? [] }
         if activitySet == nil,let set = seed.referenceStories,!set.isEmpty {
             activitySet = set
         }
@@ -558,5 +564,86 @@ struct LiveAudience {
         guard current > previous,second >= nextNotice else { return nil }
         nextNotice = second + Int.random(in:6...12)
         return page.arrival(at:second,current:current)
+    }
+}
+
+struct DMNote: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var name = "", avatar = "", text = ""
+}
+
+struct DMLine: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var text = "", stamp = "", photo = "", audio = ""
+    var mine = true, separate = false
+    var summary:String {
+        if !audio.isEmpty { return "Mensagem de voz" }
+        return text.isEmpty ? "Foto" : text
+    }
+    var isEmoji:Bool {
+        text.count == 1 && text.unicodeScalars.contains {
+            $0.properties.isEmojiPresentation || $0.value == 0xfe0f || ($0.properties.isEmoji && $0.value > 0x2000)
+        }
+    }
+    func joins(_ prior:DMLine) -> Bool {
+        mine == prior.mine && !separate && stamp.isEmpty && !isEmoji && !prior.isEmoji &&
+        photo.isEmpty && prior.photo.isEmpty && audio.isEmpty && prior.audio.isEmpty
+    }
+}
+
+struct DMThread: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var name = "", avatar = "", subtitle = "Conversa comercial"
+    var preview = "", age = "", label = "", seen = ""
+    var folder = 1, ring = 0
+    var unread = false, verified = false, online = false, tagDot = true
+    var lines = [DMLine]()
+    static var demo:[DMThread] {
+        [DMThread(name:"cafe.demo",preview:"Online agora",seen:"Visto há 1 h",ring:1,online:true,
+                  lines:[DMLine(text:"Boa tarde!"),DMLine(text:"Tem mesa para hoje?"),
+                         DMLine(text:"Sim, até as 18h.",stamp:"ONTEM, 20:04",mine:false),
+                         DMLine(text:"🤝",stamp:"01:27")]),
+         DMThread(name:"viagens.demo",preview:"Enviou um story",age:"8 h",ring:2,unread:true),
+         DMThread(name:"Ateliê da Serra",preview:"Online ontem",folder:2,verified:true)]
+    }
+    mutating func save(_ line:DMLine) {
+        if let index = lines.firstIndex(where: { $0.id == line.id }) { lines[index] = line }
+        else { lines.append(line); seen = "" }
+        if lines.last?.id == line.id { preview = line.summary; age = "" }
+    }
+    mutating func remove(_ line:DMLine) {
+        let last = lines.last?.id == line.id
+        lines.removeAll { $0.id == line.id }
+        if last { preview = lines.last?.summary ?? ""; age = ""; seen = "" }
+    }
+}
+
+extension Page {
+    var inbox:[DMThread] { threads ?? [] }
+    var inboxMedia:[String] {
+        var files = (notes ?? []).map(\.avatar)
+        for thread in inbox {
+            files.append(thread.avatar)
+            for line in thread.lines { files += [line.photo,line.audio] }
+        }
+        return files
+    }
+    func filtered(_ folder:Int) -> [DMThread] {
+        inbox.filter { folder == 0 ? $0.folder != 3 : $0.folder == folder }
+    }
+    mutating func put(_ thread:DMThread,first:Bool = false) {
+        var list = inbox
+        let old = list.firstIndex { $0.id == thread.id }
+        if (old.map { list[$0].unread } ?? false) != thread.unread { inboxCount = nil }
+        if let old,!first { list[old] = thread }
+        else {
+            if let old { list.remove(at:old) }
+            list.insert(thread,at:0)
+        }
+        threads = list
+    }
+    mutating func deleteThread(_ id:UUID) {
+        if inbox.contains(where:{ $0.id == id && $0.unread }) { inboxCount = nil }
+        threads?.removeAll { $0.id == id }
     }
 }

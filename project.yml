@@ -11,10 +11,11 @@ targets:
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Social Sim
-        INFOPLIST_KEY_NSCameraUsageDescription: Use a câmera para tirar fotos para Stories e visualizar sua live simulada no aparelho.
+        INFOPLIST_KEY_NSCameraUsageDescription: Use a câmera para tirar fotos para mensagens e Stories e visualizar sua live simulada no aparelho.
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Grave áudios para as conversas locais no aparelho.
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
         TARGETED_DEVICE_FAMILY: "1"
-        MARKETING_VERSION: "1.9.4"
-        CURRENT_PROJECT_VERSION: "16"
+        MARKETING_VERSION: "1.10.0"
+        CURRENT_PROJECT_VERSION: "17"

@@ -389,3 +389,44 @@ homeReload.installCollection(homeSeed)
 precondition(homeReload == homePage && homeReload.messageCount == 0)
 precondition(homePage.formatted(2200000) == "2,2 mi" && homePage.formatted(11500) == "11,5 mil")
 print("Profile revision, local edits and notification tests passed")
+
+var legacy = Page()
+legacy.hasCollection = true
+legacy.stories = [savedStory]
+let legacyJSON = try JSONEncoder().encode(legacy)
+var dm = try JSONDecoder().decode(Page.self,from:legacyJSON)
+precondition(dm.threads == nil)
+dm.installCollection(seed)
+precondition(dm.filtered(0).count == 3 && dm.messageCount == 1 && dm.stories == [savedStory])
+var conversation = dm.filtered(1)[1]
+conversation.unread = false
+dm.put(conversation)
+precondition(dm.messageCount == 0)
+conversation.folder = 3
+conversation.unread = true
+dm.put(conversation)
+precondition(dm.filtered(3).count == 1 && dm.filtered(0).count == 2 && dm.messageCount == 1)
+var line = DMLine(text:"Tudo bem?",mine:false)
+conversation.save(line)
+line.text = "Olá"
+conversation.save(line)
+precondition(conversation.lines.count == 1 && conversation.preview == "Olá")
+precondition(DMLine(text:"Oi",mine:false).joins(line))
+precondition(!DMLine(text:"Oi",stamp:"18:10",mine:false).joins(line))
+precondition(DMLine(text:"🤝").isEmoji && !DMLine(text:"3").isEmoji)
+let clip = DMLine(audio:"sim-voice.m4a")
+conversation.save(clip)
+conversation.save(DMLine(photo:"sim-picture.jpg"))
+dm.put(conversation,first:true)
+precondition(dm.inbox.first == conversation && dm.keys.contains("sim-voice.m4a") && dm.keys.contains("sim-picture.jpg"))
+conversation.remove(clip)
+dm.put(conversation)
+precondition(!dm.keys.contains("sim-voice.m4a"))
+let dmData = try JSONEncoder().encode(dm)
+var dmAgain = try JSONDecoder().decode(Page.self,from:dmData)
+dmAgain.installCollection(seed)
+precondition(dmAgain == dm)
+for item in dmAgain.inbox { dmAgain.deleteThread(item.id) }
+dmAgain.installCollection(seed)
+precondition(dmAgain.inbox.isEmpty && dmAgain.messageCount == 0)
+print("Inbox upgrade, read status, filtering, attachments, editing and deletion tests passed")

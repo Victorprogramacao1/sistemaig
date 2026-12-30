@@ -24,7 +24,7 @@ struct Profile:View {
     @State var tab = 0
     @State var create = false
     @State var menu = false
-    @State var notice = false
+    @State var inbox = false
     @State var search = false
     @State var timeline = false
     @State var query = ""
@@ -73,6 +73,7 @@ struct Profile:View {
     func home(_ s:CGFloat) -> some View {
         ScrollViewReader { proxy in
             ZStack(alignment:.bottom) {
+                if inbox { InboxView(page:$store.page,s:s).ignoresSafeArea(.container,edges:.top) } else {
                 ScrollView(showsIndicators:false) {
                     if timeline { stream(s) } else {
                     VStack(spacing:0) {
@@ -93,15 +94,16 @@ struct Profile:View {
                     }.padding(.bottom,145*s)
                     }
                 }.id(timeline)
-                Dock(s:s,page:p,stream:timeline) { index in
+                }
+                Dock(s:inbox ? 0.84*s : s,page:p,stream:timeline && !inbox,inbox:inbox) { index in
                     switch index {
-                    case 0: timeline = true
-                    case 1: timeline = false; tab = 2; proxy.scrollTo("tabs",anchor:.top)
-                    case 2: notice = true
+                    case 0: inbox = false; timeline = true
+                    case 1: inbox = false; timeline = false; tab = 2; DispatchQueue.main.async { proxy.scrollTo("tabs",anchor:.top) }
+                    case 2: inbox = true
                     case 3: search = true
-                    default: timeline = false; tab = 0; proxy.scrollTo("start",anchor:.top)
+                    default: inbox = false; timeline = false; tab = 0; DispatchQueue.main.async { proxy.scrollTo("start",anchor:.top) }
                     }
-                }.padding(.bottom,37*s)
+                }.padding(.bottom,(inbox ? 45 : 37)*s)
             }
         }.buttonStyle(.plain).tint(.black).foregroundStyle(.black)
     }
@@ -121,14 +123,12 @@ struct Profile:View {
                 }
                 Button("Iniciar Live") { screen = .live }
             }
-            .alert("Mensagens",isPresented:$notice) { Button("OK") {} }
-                message: { Text("Nenhuma conversa nesta simulação local.") }
             .alert("Não foi possível salvar as alterações no aparelho",isPresented:$store.failed) { Button("OK") {} }
             .sheet(isPresented:$search) {
                 NavigationStack {
                     List {
                         if query.isEmpty || (p.username+" "+p.name).localizedCaseInsensitiveContains(query) {
-                            Button { search = false; timeline = false; tab = 0 } label: { Label("@"+p.username,systemImage:"person.circle") }
+                            Button { search = false; inbox = false; timeline = false; tab = 0 } label: { Label("@"+p.username,systemImage:"person.circle") }
                         } else { Text("Nenhum perfil encontrado") }
                     }.searchable(text:$query,prompt:"Buscar no aparelho").navigationTitle("Pesquisar")
                         .toolbar { Button("Fechar") { search = false } }
