@@ -7,6 +7,11 @@ struct Template: Decodable {
     var referenceStories:[Story]?
     var audiencePhotos:[Spectator]?
     var previousNote:String?
+    var profileRevision:Int?
+    var priorNotes:[String]?
+    var priorFollowing:Int?
+    var priorPanelViews:[Int]?
+    var priorImpressions:[[Int]]?
     var liveName:String?
     var previousViews:[Int]?
     var captions: [String]?
@@ -47,6 +52,12 @@ struct Page: Codable, Equatable {
     var add = "Adicionar", edit = "Editar", share = "Compartilhar perfil", subscription = "Assinatura"
     var shareText = ""
     var hasCollection:Bool?, badge:Bool?
+    var appliedProfileRevision:Int?
+    var inboxCount:Int?
+    var messageCount:Int {
+        get { max(0,inboxCount ?? 1) }
+        set { inboxCount = max(0,newValue) }
+    }
     var automaticViews:Bool?, syncStoryPeople:Bool?
     var stories = [Story]()
     var activitySet:[Story]?
@@ -280,7 +291,27 @@ extension Page {
         stories.insert(contentsOf:examples.filter { !existing.contains($0.id) },at:0)
     }
     var activeStories:[Story] { stories.filter { $0.archived != true } }
+    // Bring only the earlier sample values forward. Preserve custom posts, media,
+    // captions, counts and the independent Story libraries on every installation.
+    mutating func refreshProfile(_ seed:Template) {
+        guard let revision = seed.profileRevision,revision > (appliedProfileRevision ?? 0) else { return }
+        appliedProfileRevision = revision
+        if seed.priorNotes?.contains(note) == true { note = seed.note }
+        if following == seed.priorFollowing { following = seed.following }
+        if seed.priorPanelViews?.contains(views) == true { views = seed.views }
+        guard let current = seed.impressions,let earlier = seed.priorImpressions else { return }
+        for i in items.indices {
+            let key = items[i].image
+            guard key.hasPrefix("sample:"),let slot = Int(key.dropFirst(7)),slot > 0,
+                  current.indices.contains(slot-1) else { continue }
+            let old = items[i].views
+            if earlier.contains(where:{ $0.indices.contains(slot-1) && $0[slot-1] == old }) {
+                items[i].views = current[slot-1]
+            }
+        }
+    }
     mutating func installCollection(_ seed:Template) {
+        refreshProfile(seed)
         if activitySet == nil,let set = seed.referenceStories,!set.isEmpty {
             activitySet = set
         }

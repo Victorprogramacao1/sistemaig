@@ -1,4 +1,4 @@
-# Social Sim 1.9.3 · iOS 17+
+# Social Sim 1.9.4 · iOS 17+
 
 Simulação local com dados fictícios. A câmera fornece uma prévia no aparelho. O aplicativo não publica em redes sociais.
 
@@ -6,6 +6,8 @@ Simulação local com dados fictícios. A câmera fornece uma prévia no aparelh
 Use o menu no canto superior direito para abrir qualquer seção, inclusive se tiver ocultado botões. Toque em uma contagem para editar as métricas. Toque e segure uma capa para editá-la. No editor de publicações, use o controle superior de edição para reordenar ou deslize uma linha para excluir. Os totais são independentes do tamanho da grade.
 
 O editor salva automaticamente. Restaurar o perfil inicial substitui todas as edições após confirmação. A atualização importa os campos e imagens da versão 1.1 no primeiro uso, desde que o contêiner do app seja mantido.
+
+Em Botões e opções, defina a quantidade de mensagens não lidas. Zero oculta o contador na barra inferior. A atualização mantém as capas personalizadas e aplica os novos valores aos campos que coincidirem com os valores anteriores do pacote local.
 
 ## Compilação
 O GitHub Actions testa a migração e a persistência, gera o projeto com XcodeGen e compila o IPA sem assinatura. Extraia o arquivo de SocialSim-iOS e assine com Sideloadly antes de instalar. O pacote público usa o perfil de demonstração.

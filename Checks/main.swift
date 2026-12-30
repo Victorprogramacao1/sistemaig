@@ -361,3 +361,31 @@ reopened.storyPage.stories.removeAll()
 reopened.installCollection(withSet)
 precondition(reopened.storyPage.initialStoryID == nil && reopened.stories.count == 1)
 print("Direct audience opening and separate Story library tests passed")
+
+var homeSeed = seed
+homeSeed.profileRevision = 1
+homeSeed.priorNotes = ["Nota anterior"]
+homeSeed.priorFollowing = 41
+homeSeed.priorPanelViews = [9000]
+homeSeed.priorImpressions = [[10,20,30,40,50,60]]
+homeSeed.impressions = [110,120,130,140,150,160]
+var homePage = Page()
+homePage.hasCollection = true
+homePage.note = "Nota anterior"
+homePage.following = 41
+homePage.views = 9000
+homePage.items = [Entry(image:"sample:5",views:50),Entry(image:"sample:3",views:404),Entry(image:"custom.jpg",views:60)]
+homePage.stories = [savedStory]
+homePage.installCollection(homeSeed)
+precondition(homePage.note == homeSeed.note && homePage.following == homeSeed.following && homePage.views == homeSeed.views)
+precondition(homePage.items.map(\.views) == [150,404,60])
+precondition(homePage.stories == [savedStory] && homePage.messageCount == 1)
+homePage.note = "Nota anterior"
+homePage.following = 41
+homePage.messageCount = 0
+let homeData = try JSONEncoder().encode(homePage)
+var homeReload = try JSONDecoder().decode(Page.self,from:homeData)
+homeReload.installCollection(homeSeed)
+precondition(homeReload == homePage && homeReload.messageCount == 0)
+precondition(homePage.formatted(2200000) == "2,2 mi" && homePage.formatted(11500) == "11,5 mil")
+print("Profile revision, local edits and notification tests passed")

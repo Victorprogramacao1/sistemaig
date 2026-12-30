@@ -15,14 +15,33 @@ enum Media {
               let src = CGImageSourceCreateWithURL(url as CFURL,nil),
               let image = CGImageSourceCreateImageAtIndex(src,0,nil),
               image.width == 709, image.height == 1536 else { return [] }
-        let rects = [CGRect(x:27,y:232,width:141,height:141),
+        let rects = [CGRect(x:27,y:230,width:142,height:142),
                      CGRect(x:0,y:854,width:235,height:175),
-                     CGRect(x:237,y:898,width:235,height:152),
-                     CGRect(x:474,y:870,width:235,height:182),
-                     CGRect(x:0,y:1193,width:235,height:178),
-                     CGRect(x:237,y:1196,width:235,height:175),
-                     CGRect(x:474,y:1148,width:235,height:222)]
-        return rects.map { rect in image.cropping(to:rect).map { UIImage(cgImage:$0) } }
+                     CGRect(x:237,y:898,width:235,height:198),
+                     CGRect(x:474,y:870,width:224,height:227),
+                     CGRect(x:0,y:1193,width:235,height:208),
+                     CGRect(x:237,y:1196,width:235,height:205),
+                     CGRect(x:474,y:1099,width:235,height:302)]
+        return rects.enumerated().map { slot,rect -> UIImage? in
+            guard let photo = image.cropping(to:rect) else { return nil }
+            if slot < 2 { return UIImage(cgImage:photo) }
+            // Keep the photograph at its original scale. Extend only a small strip
+            // of clean pixels underneath the live counter and the editable badge.
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let canvas = UIGraphicsImageRenderer(size:rect.size,format:format)
+            return canvas.image { _ in
+                UIImage(cgImage:photo).draw(at:.zero)
+                let y:CGFloat = (slot < 4 ? 1058 : 1374) - rect.minY
+                let w:CGFloat = slot == 2 ? 88 : 128
+                if let part = photo.cropping(to:CGRect(x:0,y:y-13,width:w,height:13)) {
+                    UIImage(cgImage:part).draw(in:CGRect(x:0,y:y-13,width:w,height:rect.height-y+13))
+                }
+                if slot == 6,let part = photo.cropping(to:CGRect(x:171,y:7,width:17,height:39)) {
+                    UIImage(cgImage:part).draw(in:CGRect(x:188,y:7,width:37,height:39))
+                }
+            }
+        }
     }()
     static func cut(_ name:String,_ ext:String,_ rects:[CGRect]) -> [UIImage?] {
         guard let url = Bundle.main.url(forResource:name,withExtension:ext),

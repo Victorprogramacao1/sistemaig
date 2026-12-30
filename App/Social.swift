@@ -41,15 +41,15 @@ struct Profile:View {
         HStack(spacing:0) {
             ForEach(0..<5,id:\.self) { i in
                 Button { tab = i } label: {
-                    Image(systemName:symbols[i]).font(.system(size:34*s,weight:.medium))
-                        .foregroundStyle(i == tab ? Color.black : Color.gray)
+                    ProfileGlyph(5+i,s,symbols[i]).offset(y:3*s)
+                        .foregroundStyle(i == tab ? profileInk : profileGray)
                         .frame(maxWidth:.infinity,minHeight:79*s)
                         .overlay(alignment:.bottom) {
                             if tab == i { Rectangle().frame(width:105*s,height:3*s) }
                         }.contentShape(Rectangle())
                 }.accessibilityLabel(titles[i]).accessibilityAddTraits(tab == i ? .isSelected : [])
             }
-        }
+        }.overlay(alignment:.bottom) { Divider().opacity(0.3) }.padding(.bottom,s)
     }
     @ViewBuilder func feed(_ s:CGFloat) -> some View {
         let items = p.items.filter { $0.inTab(tab) }
@@ -81,6 +81,15 @@ struct Profile:View {
                         details(s)
                         tabs(s).id("tabs")
                         feed(s)
+                        if tab == 0,p.items.count == 6,p.items.last?.image == "sample:6",
+                           let fragment = ProfileArtwork.piece(15) {
+                            // Only the visible edge of the next row is available in the local pack.
+                            Image(uiImage:fragment).resizable().frame(width:709*s,height:36*s)
+                                .background(alignment:.bottom) {
+                                    Image(uiImage:fragment).resizable().frame(width:709*s,height:121*s)
+                                        .blur(radius:6*s).clipped()
+                                }.padding(.top,87*s).accessibilityHidden(true).allowsHitTesting(false)
+                        }
                     }.padding(.bottom,145*s)
                     }
                 }.id(timeline)

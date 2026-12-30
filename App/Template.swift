@@ -12,24 +12,36 @@ struct Dock: View {
                 Button { action(i) } label: {
                     ZStack {
                         if i == (stream ? 0 : 4) {
-                            Capsule().fill(.black.opacity(0.09)).padding(6*s)
+                            Capsule().fill(.black.opacity(0.11))
+                                .frame(width:136*s,height:82*s)
                         }
                         if i == 4 {
                             Photo(key:page.avatar,person:true).frame(width:44*s,height:44*s).clipShape(Circle())
+                        } else if i == 2 {
+                            ProfileSend().stroke(style:StrokeStyle(lineWidth:3.5*s,lineCap:.round,lineJoin:.round))
+                                .frame(width:44*s,height:44*s)
+                        } else if i == 0 && stream {
+                            Image(systemName:"house.fill").font(.system(size:35*s))
                         } else {
-                            Image(systemName:i == 0 && stream ? "house.fill" : symbols[i]).font(.system(size:36*s,weight:.medium))
+                            ProfileGlyph(10+i,s,symbols[i])
                         }
-                        if page.dots && (i == 2 || i == 4) {
-                            Circle().fill(.red).frame(width:10*s,height:10*s).offset(x:20*s,y:14*s)
+                        if page.dots && i == 2 && page.messageCount > 0 {
+                            Text(page.messageCount > 99 ? "99+" : String(page.messageCount))
+                                .font(.system(size:19*s,weight:.semibold)).foregroundStyle(.white)
+                                .padding(.horizontal,6*s).frame(minWidth:30*s,minHeight:30*s)
+                                .background(Color(red:1,green:0,blue:0.18),in:Capsule())
+                                .offset(x:17*s,y:13*s)
                         }
-                    }.frame(maxWidth:.infinity,maxHeight:.infinity).contentShape(Rectangle())
+                        if page.dots && i == 4 {
+                            Circle().fill(Color(red:1,green:0,blue:0.18))
+                                .frame(width:10*s,height:10*s).offset(x:18*s,y:15*s)
+                        }
+                    }.frame(width:120.5*s,height:98*s).contentShape(Rectangle())
                 }.accessibilityLabel(Text(titles[i]))
             }
-        }
-        .padding(.horizontal,15*s).frame(width:637*s,height:98*s)
-        .background(.white.opacity(0.64))
-        .background(.ultraThinMaterial).clipShape(Capsule())
-        .overlay(Capsule().stroke(.white.opacity(0.9),lineWidth:2*s))
-        .shadow(color:.black.opacity(0.14),radius:9*s,y:3*s)
+        }.frame(width:637*s,height:98*s).foregroundStyle(Color(red:0.04,green:0.055,blue:0.07))
+            .background(.white.opacity(0.46)).background(.ultraThinMaterial)
+            .clipShape(Capsule()).overlay(Capsule().strokeBorder(.white.opacity(0.92),lineWidth:2*s))
+            .shadow(color:.black.opacity(0.09),radius:7*s,y:2*s)
     }
 }
