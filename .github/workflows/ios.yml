@@ -4,7 +4,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-15-intel
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
       - name: Test profile editing and migration
@@ -49,7 +49,7 @@ jobs:
         run: |
           set -euo pipefail
           sdk="$(xcrun --sdk iphonesimulator --show-sdk-version | cut -d. -f1)"
-          device="$(xcrun simctl list devices available -j | jq -r --arg prefix "iOS-$sdk-" '[.devices | to_entries[] | select(.key | contains($prefix)) | .value[] | select(.name | contains("iPhone"))] | sort_by(.name) | last | .udid')"
+          device="$(xcrun simctl list devices available -j | jq -r --arg prefix "iOS-$sdk-" '[.devices | to_entries[] | select(.key | contains($prefix)) | .value[] | select(.name | contains("iPhone"))] | sort_by(.name == "iPhone 15 Pro Max",.name == "iPhone 16 Pro Max",.name) | last | .udid')"
           test "$device" != null
           xcrun simctl boot "$device" || xcrun simctl bootstatus "$device"
-          xcodebuild -quiet -project Social.xcodeproj -scheme ProjectionSmoke -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO -derivedDataPath sim-out test
+          xcodebuild -project Social.xcodeproj -scheme ProjectionSmoke -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO -derivedDataPath sim-out test 2>&1 | tee "$RUNNER_TEMP/projection.log" | grep -E "error:|warning:|Test |UI tap|^ +t =|TEST |Fail|Assertion"
