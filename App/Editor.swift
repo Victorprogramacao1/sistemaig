@@ -52,6 +52,7 @@ struct Editor: View {
     @Environment(\.dismiss) var dismiss
     @State private var confirm = false
     @State private var target:UUID?
+    @State private var storyTarget:Story?
     @State private var remove:UUID?
     @State private var askRemove = false
     var body: some View {
@@ -87,6 +88,12 @@ struct Editor: View {
                 ToolbarItem(placement:.topBarLeading) {
                     if panel == .grid || panel == .story { EditButton() }
                     else { Button { panel = .grid } label: { Image(systemName:"square.grid.3x3") }.accessibilityLabel("Publicações") }
+                }
+            }
+            // Keep the presenter alive when adding the first row changes Form sections.
+            .sheet(item:$storyTarget) { item in
+                if let i = p.storyPage.stories.firstIndex(where:{ $0.id == item.id }) {
+                    StoryForm(page:$p.storyPage,index:i)
                 }
             }
             .sheet(item:targetItem) { item in
@@ -199,7 +206,7 @@ struct Editor: View {
                 Text("A foto do perfil abre a sequência escolhida. Cada sequência mantém suas próprias edições.")
             }
         }
-        StoryList(p:$p.storyPage).id(p.usesActivitySet)
+        StoryList(p:$p.storyPage,target:$storyTarget).id(p.usesActivitySet)
     }
     var live:some View {
         LiveSettings(page:$p)

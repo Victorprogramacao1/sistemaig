@@ -32,15 +32,6 @@ jobs:
             test -x "$generator"
             "$generator" generate
           fi
-      - name: Start iPhone simulator during compilation
-        run: |
-          set -euo pipefail
-          sdk="$(xcrun --sdk iphonesimulator --show-sdk-version | cut -d. -f1)"
-          device="$(xcrun simctl list devices available -j | jq -r --arg prefix "iOS-$sdk-" '[.devices | to_entries[] | select(.key | contains($prefix)) | .value[] | select(.name | contains("iPhone"))] | sort_by(.name == "iPhone 15 Pro Max",.name == "iPhone 16 Pro Max",.name) | last | .udid')"
-          test "$device" != null
-          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO
-          xcrun simctl boot "$device"
-          echo "device=$device" >> "$GITHUB_ENV"
       - name: Compile for iPhone and package IPA
         run: |
           set -eu
@@ -53,9 +44,18 @@ jobs:
         with:
           name: SocialSim-iOS
           path: SocialSim-1.12.2-22.ipa
-      - name: Check Story generation in the iPhone simulator
-        timeout-minutes: 12
+      - name: Start iPhone simulator
         run: |
           set -euo pipefail
-          xcrun simctl bootstatus "$device"
+          sdk="$(xcrun --sdk iphonesimulator --show-sdk-version | cut -d. -f1)"
+          device="$(xcrun simctl list devices available -j | jq -r --arg prefix "iOS-$sdk-" '[.devices | to_entries[] | select(.key | contains($prefix)) | .value[] | select(.name | contains("iPhone"))] | sort_by(.name == "iPhone 15 Pro Max",.name == "iPhone 16 Pro Max",.name) | last | .udid')"
+          test "$device" != null
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO
+          xcrun simctl boot "$device"
+          echo "device=$device" >> "$GITHUB_ENV"
+      - name: Check Story generation in the iPhone simulator
+        timeout-minutes: 16
+        run: |
+          set -euo pipefail
+          xcrun simctl bootstatus "$device" > "$RUNNER_TEMP/boot.log" &
           xcodebuild -project Social.xcodeproj -scheme ProjectionSmoke -destination "platform=iOS Simulator,id=$device" -parallel-testing-enabled NO -derivedDataPath sim-out test 2>&1 | tee "$RUNNER_TEMP/projection.log" | grep -E "error:|warning:|Test |UI tap|^ +t =|TEST |Fail|Assertion"

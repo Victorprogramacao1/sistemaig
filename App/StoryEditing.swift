@@ -3,7 +3,7 @@ import AVFoundation
 
 struct StoryList:View {
     @Binding var p:Page
-    @State private var target:Story?
+    @Binding var target:Story?
     var body:some View {
         if !p.visibleIndices.isEmpty { ProjectionControls(page:$p) }
         if p.storyProjection == nil && p.visibleIndices.count >= 3 {
@@ -38,11 +38,6 @@ struct StoryList:View {
                 p = copy
             }
         } header: { Text("Stories") } footer: { Text(p.usesActivitySet ? "A referência abre direto na lista de pessoas. Toque em um Story para editar ou deslize para arquivar." : "Abra a foto do perfil e deslize para cima para ver a atividade. Deslize uma linha para arquivar ou exibir um Story.") }
-        .sheet(item:$target) { item in
-            if let i = p.stories.firstIndex(where:{ $0.id == item.id }) {
-                StoryForm(page:$p,index:i)
-            }
-        }
     }
 }
 struct SequenceControls:View {

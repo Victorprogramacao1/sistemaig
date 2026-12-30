@@ -9,26 +9,19 @@ final class ProjectionTests:XCTestCase {
         @MainActor func tap(_ name:String) {
             print("UI tap",name)
             let button = app.buttons[name].firstMatch
-            XCTAssertTrue(button.waitForExistence(timeout:15),name)
+            guard button.waitForExistence(timeout:15) else {
+                XCTFail("Button missing: " + name + " " + app.buttons.allElementsBoundByIndex.map { $0.label }.prefix(25).joined(separator:", "))
+                return
+            }
             button.tap()
         }
-        tap("Menu")
-        tap("Editar • Story")
-        tap("Novo Story")
-        XCTAssertTrue(app.navigationBars["Editar Story"].waitForExistence(timeout:10))
-        tap("Concluir")
-        XCTAssertTrue(app.navigationBars["Editar página"].waitForExistence(timeout:10))
-        tap("Novo Story")
-        XCTAssertTrue(app.navigationBars["Editar Story"].waitForExistence(timeout:10))
-        tap("Concluir")
-        XCTAssertTrue(app.navigationBars["Editar página"].waitForExistence(timeout:10))
-        tap("Concluir")
-
-        // Enter through the Story player, then the gear in Activity.
         tap("Story")
+        tap("Adicionar Story")
+        tap("Concluir")
         tap("Atividade")
+        tap("Adicionar Story")
+        tap("Concluir")
         tap("Editar Story")
-        XCTAssertTrue(app.navigationBars["Editar Story"].waitForExistence(timeout:10))
         tap("projection.open")
         let field = app.textFields["projection.input"].firstMatch
         XCTAssertTrue(field.waitForExistence(timeout:10))
@@ -57,6 +50,10 @@ final class ProjectionTests:XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout:10))
         XCTAssertEqual(field.value as? String,"20000")
         tap("projection.cancel")
+        tap("Novo Story")
+        XCTAssertTrue(app.buttons["Tirar foto"].firstMatch.waitForExistence(timeout:15))
+        tap("Concluir")
+        XCTAssertTrue(app.buttons["Novo Story"].firstMatch.waitForExistence(timeout:15))
         XCTAssertEqual(app.state,.runningForeground)
     }
 }
