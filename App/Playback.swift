@@ -87,7 +87,8 @@ struct StoryPlayer:View {
     @State private var player:AVPlayer?
     @State private var progress:CGFloat = 0
     @State private var pressed:Date?
-    @State private var muted = false
+    @Binding var muted:Bool
+    private let backdrop = Color(red:12/255,green:16/255,blue:19/255)
     private let timer = Timer.publish(every:0.05,on:.main,in:.common).autoconnect()
     private var paused:Bool { stopped || pressed != nil || phase != .active }
     private func start() {
@@ -121,16 +122,22 @@ struct StoryPlayer:View {
                             .frame(width:box.size.width,height:box.size.height).clipped()
                     } else { Color(white:0.13) }
                     if let player { MovieSurface(player:player) }
-                    LinearGradient(colors:[.black.opacity(0.36),.clear,.clear,.clear,.black.opacity(0.46)],startPoint:.top,endPoint:.bottom)
+                    LinearGradient(stops:[
+                        .init(color:.black.opacity(0.20),location:0),
+                        .init(color:.clear,location:0.155),
+                        .init(color:.clear,location:0.865),
+                        .init(color:.black.opacity(0.46),location:1)
+                    ],startPoint:.top,endPoint:.bottom)
                         .contentShape(Rectangle()).gesture(control(box.size.width))
                     overlay
-                }.frame(width:box.size.width,height:box.size.height).clipShape(RoundedRectangle(cornerRadius:10*s))
+                }.frame(width:box.size.width,height:box.size.height).clipShape(RoundedRectangle(cornerRadius:8*s))
             }
             actions
-        }.background(Color(red:0.05,green:0.07,blue:0.08).ignoresSafeArea())
+        }.background(backdrop.ignoresSafeArea())
             .foregroundStyle(.white)
             .onAppear { start() }.onDisappear { player?.pause(); player = nil }
             .onChange(of:story.movie) { _,_ in start() }
+            .onChange(of:muted) { _,value in player?.isMuted = value }
             .onChange(of:paused) { _,value in if value { player?.pause() } else { player?.play() } }
             .onReceive(timer) { _ in tick() }
     }
@@ -151,7 +158,7 @@ struct StoryPlayer:View {
         }
     }
     var overlay:some View {
-        VStack(spacing:6*s) {
+        VStack(spacing:2*s) {
             HStack(spacing:2*s) {
                 ForEach(0..<total,id:\.self) { i in
                     GeometryReader { box in
@@ -164,20 +171,23 @@ struct StoryPlayer:View {
             HStack(spacing:9*s) {
                 Button(action:add) {
                     Photo(key:avatar,person:true).frame(width:32*s,height:32*s).clipShape(Circle())
-                        .overlay(alignment:.bottomTrailing) {
-                            Image(systemName:"plus").font(.system(size:9*s,weight:.bold)).padding(3*s).background(.black,in:Circle())
-                        }
-                }
+                        .overlay {
+                            Circle().fill(Color(red:32/255,green:35/255,blue:40/255))
+                                .overlay(Circle().strokeBorder(.white.opacity(0.9),lineWidth:1.25*s))
+                                .overlay(Image(systemName:"plus").font(.system(size:10*s,weight:.bold)))
+                                .frame(width:19*s,height:19*s).offset(x:11*s,y:10*s)
+                        }.frame(width:44*s,height:44*s).contentShape(Rectangle())
+                }.accessibilityLabel("Adicionar Story")
+                    .padding(.leading,-3*s).padding(.trailing,-3*s)
                 Text("Seu story").font(.system(size:14*s,weight:.semibold))
-                Text(story.age ?? "agora").font(.system(size:14*s)).lineLimit(1)
-                Spacer()
-                if player != nil {
-                    Button { muted.toggle(); player?.isMuted = muted } label: {
-                        Image(systemName:muted ? "speaker.slash.fill" : "speaker.wave.2.fill").frame(width:36,height:38)
-                    }
-                }
-                Button(action:close) { Image(systemName:"xmark").font(.system(size:23*s)).frame(width:32,height:38) }
-            }.shadow(radius:2)
+                Text(story.playbackAge).font(.system(size:14*s)).lineLimit(1)
+                Spacer(minLength:0)
+                Button(action:close) {
+                    StorySymbol.close.stroke(style:StrokeStyle(lineWidth:2*s,lineCap:.round))
+                        .frame(width:24*s,height:24*s)
+                        .frame(width:44*s,height:44*s).contentShape(Rectangle())
+                }.padding(.trailing,-11*s).accessibilityLabel("Fechar")
+            }
             Spacer()
             VStack {
                 Text(story.caption).font(.system(size:22*s,weight:.semibold))
@@ -185,41 +195,48 @@ struct StoryPlayer:View {
             }.multilineTextAlignment(.center).shadow(radius:3).allowsHitTesting(false)
             HStack {
                 Button { open(.note) } label: {
-                    Text(story.commentLines.first ?? "Diga algo…").lineLimit(1)
-                        .font(.system(size:12*s)).foregroundStyle(.white.opacity(0.7)).frame(minHeight:40)
+                    let note = story.commentLines.first
+                    Text(note ?? "Diga algo…").lineLimit(1)
+                        .font(.system(size:12*s)).foregroundStyle(.white.opacity(note == nil ? 0.08 : 0.95))
+                        .frame(minHeight:40).contentShape(Rectangle())
                 }
                 Spacer()
             }
         }.padding(.horizontal,9*s).padding(.top,8*s)
     }
+
     var actions:some View {
         HStack(spacing:0) {
-            Button(action:activity) {
-                VStack(spacing:5*s) {
-                    HStack(spacing:-6*s) {
-                        if story.reach == 0 { Image(systemName:"chart.bar") }
-                        ForEach(0..<min(3,story.reach),id:\.self) { i in
-                            Photo(key:story.person(i).avatar,person:true).frame(width:26*s,height:26*s).clipShape(Circle())
-                                .overlay(Circle().stroke(.black,lineWidth:1))
-                        }
-                    }.frame(height:26*s)
-                    Text("Atividade")
-                }.frame(width:98*s)
+            item("Atividade",110,activity) {
+                HStack(spacing:-4*s) {
+                    if story.reach == 0 { StorySymbol.chart.icon(24*s) }
+                    ForEach(0..<max(0,min(3,story.reach)),id:\.self) { i in
+                        Photo(key:story.person(i).avatar,person:true).frame(width:26*s,height:26*s).clipShape(Circle())
+                            .overlay(Circle().stroke(backdrop,lineWidth:1.5*s))
+                    }
+                }
             }
-            item("Compartilhar no…","bubble.left.and.bubble.right",105) { open(.share) }
-            item("Turbinar","arrow.up.right",72) { open(.boost) }
-            item("Mencionar","at",72) { open(.mention) }
-            item("Mais","ellipsis",64,more)
-        }.font(.system(size:11*s,weight:.medium)).lineLimit(1).minimumScaleFactor(0.75)
+            item("Compartilhar no...",102,{ open(.share) }) { PlayerShareMark(scale:s) }
+            item("Turbinar",78,{ open(.boost) }) { StorySymbol.trend.icon(24*s) }
+            item("Mencionar",64,{ open(.mention) }) {
+                PlayerMentionMark().stroke(style:StrokeStyle(lineWidth:2*s,lineCap:.round,lineJoin:.round))
+                    .frame(width:24*s,height:24*s)
+            }
+            item("Mais",73,more) { StoryDots(s:s) }
+        }.padding(.trailing,3*s)
+            .font(.system(size:11*s,weight:.medium)).lineLimit(1).minimumScaleFactor(0.8)
             .frame(height:74*s).frame(maxWidth:.infinity)
     }
-    func item(_ name:String,_ icon:String,_ width:CGFloat,_ action:@escaping ()->Void) -> some View {
-        Button(action:action) {
-            VStack(spacing:5*s) {
-                if icon == "ellipsis" { StoryDots(s:s).frame(width:32*s,height:26*s) }
-                else { Image(systemName:icon).font(.system(size:20*s)).frame(height:26*s) }
-                Text(name)
-            }.frame(width:width*s)
+    private func item<Mark:View>(_ name:String,_ width:CGFloat,_ action:@escaping ()->Void,
+                                 @ViewBuilder mark:()->Mark) -> some View {
+        let icon = mark()
+        return Button(action:action) {
+            VStack(spacing:6*s) {
+                icon.frame(height:26*s).accessibilityHidden(true)
+                Text(name).frame(height:14*s)
+            }.padding(.bottom,4*s)
+                .frame(width:width*s,height:74*s,alignment:.bottom)
+                .contentShape(Rectangle())
         }
     }
 }

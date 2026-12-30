@@ -15,6 +15,7 @@ struct StoryHub:View {
     @State private var modal:StoryPanel?
     @State private var confirm = false
     @State private var more = false
+    @State private var storyMuted = false
     @State private var amount = 100
     @State private var limit = 100
     @State private var atTop = true
@@ -72,6 +73,10 @@ struct StoryHub:View {
             .buttonStyle(.plain)
             .confirmationDialog("Mais opções",isPresented:$more) {
                 Button("Editar Story") { modal = .edit }
+                if let i = index, p.stories[i].movie != nil {
+                    Button(storyMuted ? "Ativar som" : "Silenciar vídeo") { storyMuted.toggle() }
+                }
+                Button("Diga algo…") { modal = .note }
                 Button("Atividade") { show(true) }
                 Button("Novo Story") { add() }
                 Button("Excluir",role:.destructive) { confirm = true }
@@ -93,7 +98,7 @@ struct StoryHub:View {
         StoryPlayer(story:p.stories[i],avatar:p.avatar,total:list.count,current:position,s:s,
                     stopped:modal != nil || more || confirm,
                     advance:step,close:{ dismiss() },activity:{ show(true) },add:add,
-                    more:{ more = true },open:{ modal = $0 })
+                    more:{ more = true },open:{ modal = $0 },muted:$storyMuted)
             .id(p.stories[i].id)
     }
     @ViewBuilder func sheet(_ panel:StoryPanel,_ i:Int) -> some View {
