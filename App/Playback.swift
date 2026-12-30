@@ -222,8 +222,8 @@ struct StoryPlayer:View {
                 PlayerMentionMark().stroke(style:StrokeStyle(lineWidth:2*s,lineCap:.round,lineJoin:.round))
                     .frame(width:24*s,height:24*s)
             }
-            item("Mais",73,more) { StoryDots(s:s) }
-        }.padding(.trailing,3*s)
+            item("Mais",71.5,more) { StoryDots(s:s) }
+        }.padding(.trailing,4.5*s)
             .font(.system(size:11*s,weight:.medium)).lineLimit(1).minimumScaleFactor(0.8)
             .frame(height:74*s).frame(maxWidth:.infinity)
     }
@@ -231,10 +231,10 @@ struct StoryPlayer:View {
                                  @ViewBuilder mark:()->Mark) -> some View {
         let icon = mark()
         return Button(action:action) {
-            VStack(spacing:6*s) {
+            VStack(spacing:6.5*s) {
                 icon.frame(height:26*s).accessibilityHidden(true)
                 Text(name).frame(height:14*s)
-            }.padding(.bottom,4*s)
+            }.padding(.bottom,4.5*s)
                 .frame(width:width*s,height:74*s,alignment:.bottom)
                 .contentShape(Rectangle())
         }

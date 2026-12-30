@@ -11,7 +11,7 @@ struct PlayerShareMark: View {
             outline.move(to: CGPoint(x:2,y:22))
             outline.addLine(to: CGPoint(x:3.4,y:17))
             outline.addArc(center:CGPoint(x:12,y:12),radius:10,
-                           startAngle:.degrees(150),endAngle:.degrees(420),clockwise:false)
+                           startAngle:.degrees(-210),endAngle:.degrees(118),clockwise:false)
             outline.closeSubpath()
             outline.move(to:CGPoint(x:24.5,y:3.65))
             outline.addArc(center:CGPoint(x:30,y:12),radius:10,
