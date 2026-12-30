@@ -9,7 +9,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Test profile editing and migration
         run: |
-          swiftc App/Model.swift App/FeedModel.swift Checks/main.swift -o /tmp/profile-check
+          swiftc App/Model.swift App/FeedModel.swift App/StoryProjection.swift Checks/main.swift -o /tmp/profile-check
           /tmp/profile-check
       - name: Prepare Xcode project
         env:
@@ -39,8 +39,8 @@ jobs:
           mkdir Payload
           cp -R out/Build/Products/Release-iphoneos/Social.app Payload/
           test -x Payload/Social.app/Social
-          zip -qr SocialSim-1.11.1-19.ipa Payload
+          zip -qr SocialSim-1.12.0-20.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
           name: SocialSim-iOS
-          path: SocialSim-1.11.1-19.ipa
+          path: SocialSim-1.12.0-20.ipa

@@ -497,3 +497,71 @@ restoredRail.scrollingFeed.people.removeAll()
 restoredRail.installCollection(railSeed)
 precondition(restoredRail.storyRail.isEmpty)
 print("Story strip upgrade, visibility, ordering, deduplication and saved media tests passed")
+
+func testAutomaticStories() throws {
+    for input in ["20000","20.000","20 mil"," 20 MIL "] {
+        precondition(StoryEstimate.parse(input) == 20000)
+    }
+    precondition(StoryEstimate.parse("19,8 mil") == 19800)
+    for invalid in ["", "xyz", "-1", "1.2", "10.000.000.000", "1,02", "mil"] {
+        precondition(StoryEstimate.parse(invalid) == nil)
+    }
+    let example = StoryEstimate(views:2787)
+    precondition(example.reach == 2625 && example.interactions == 11 && example.activity == 2)
+    precondition(example.likes == 2 && example.shared == 9)
+    precondition([example.next,example.forward,example.exits,example.back] == [1225,941,252,21])
+    let values = StoryEstimate.series(first:20000,count:4)
+    precondition(values.map(\.views) == [20000,19800,19200,18100])
+    precondition(values.map(\.interactions) == [79,78,76,71])
+    precondition(values.map(\.reach) == [18837,18649,18084,17048])
+    precondition(StoryEstimate.series(first:20000,count:100).prefix(4).elementsEqual(values))
+    for base in [0,1,2,50,78,1020,80000,9_999_999_999,Int.max] {
+        let series = StoryEstimate.series(first:base,count:500)
+        for (a,b) in zip(series,series.dropFirst()) {
+            precondition(a.views >= b.views && a.reach >= b.reach && b.views >= b.reach)
+            precondition(a.interactions >= b.interactions && b.interactions == b.likes + b.shared)
+            precondition([b.views,b.activity,b.next,b.forward,b.exits,b.back].allSatisfy { $0 >= 0 })
+            precondition(b.next + b.forward + b.exits + b.back <= b.views)
+        }
+    }
+    var page = Page()
+    page.stories = [Story(image:"sample:1",views:123)]
+    var saved = Story(image:"archived.jpg",views:841,interactions:18)
+    saved.archived = true
+    page.activitySet = [Story(image:"test.jpg",caption:"Teste"),saved]
+    page.storyPage.projectStories(from:20000)
+    for _ in 0..<3 { page.storyPage.appendStory(Story()) }
+    precondition(page.storyPage.activeStories.map(\.views) == values.map(\.views))
+    precondition(page.storyPage.stories[0].image == "test.jpg" && page.storyPage.stories[0].caption == "Teste")
+    precondition(page.stories[0].views == 123 && page.storyProjection == nil && page.activityProjection == 20000)
+    precondition(page.storyPage.stories[1] == saved)
+    for item in page.storyPage.activeStories {
+        precondition(item.reach == item.metrics.unique && item.share == 99.9)
+        precondition(item.likes + item.shared + item.replies == item.interactions)
+        precondition(item.activity == (item.metrics.visits ?? 0) + item.metrics.gained)
+    }
+    page.storyPage.setStoryViews(2787,at:2)
+    precondition(page.storyPage.stories[2].metrics.navigation == 2439)
+    precondition(page.storyPage.stories[2].interactions == 11 && page.storyPage.stories[0].views == 20000)
+    page.storyPage.setStoryViews(10000,at:0)
+    precondition(page.storyPage.activeStories.map(\.views) == [10000,9900,9600,9050])
+    page.storyPage.setArchived(true,at:2)
+    precondition(page.storyPage.activeStories.map(\.views) == [10000,9900,9600])
+    page.storyPage.deleteStory(at:0)
+    precondition(page.storyPage.activeStories.map(\.views) == [10000,9900])
+    page.storyPage.setArchived(false,at:1)
+    precondition(page.storyPage.activeStories.map(\.views) == [10000,9900,9600])
+    page.usesActivitySet = false
+    page.storyPage.projectStories(from:100)
+    precondition(page.stories[0].views == 100 && page.activityProjection == 10000)
+    let data = try JSONEncoder().encode(page)
+    var reloaded = try JSONDecoder().decode(Page.self,from:data)
+    precondition(reloaded == page)
+    reloaded.usesActivitySet = true
+    precondition(reloaded.storyPage.storyProjection == 10000)
+    reloaded.storyPage.storyProjection = nil
+    reloaded.storyPage.setStoryViews(427,at:1)
+    precondition(reloaded.storyPage.activeStories.map(\.views) == [427,9900,9600])
+    print("Automatic Story series, estimates, navigation totals, edits and independent collections tests passed")
+}
+try testAutomaticStories()

@@ -37,7 +37,7 @@ struct StoryHub:View {
     }
     func add() {
         let story = Story()
-        p.stories.append(story)
+        p.appendStory(story)
         selected = story.id
         modal = .edit
     }
@@ -80,7 +80,7 @@ struct StoryHub:View {
                 Button("Excluir Story",role:.destructive) {
                     if let i = index {
                         let old = position
-                        p.stories.remove(at:i)
+                        p.deleteStory(at:i)
                         selected = list.isEmpty ? nil : list[min(old,list.count-1)].id
                     }
                 }
@@ -135,7 +135,7 @@ struct StoryHub:View {
             VStack(alignment:.leading,spacing:14) {
                 Text("Sobre os dados").font(.title2.bold())
                 Text("Visualizações incluem repetições. Os gráficos mostram a participação de seguidores e não seguidores em cada total.")
-                Text("Os dados são simulados e independentes. Toque nas métricas para editar. Para adicionar uma pessoa, aumente o total e personalize a nova linha.")
+                Text("Os dados são simulados. Você pode gerar a sequência a partir do primeiro Story ou editar os valores manualmente. Toque nas métricas para editar. Para adicionar uma pessoa, aumente o total e personalize a nova linha.")
                 Button("Fechar") { modal = nil }
             }.padding(24).presentationDetents([.medium])
         }

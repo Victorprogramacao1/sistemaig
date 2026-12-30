@@ -42,8 +42,8 @@ struct Report:View {
         }
         rule
         line("Navegação",stats.navigation,true)
-        line("Avanço",stats.forward)
         line("Próximo story",stats.next)
+        line("Avanço",stats.forward)
         line("Saiu",stats.exits)
         line("Voltar",stats.back)
     }

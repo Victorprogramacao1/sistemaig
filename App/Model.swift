@@ -65,6 +65,7 @@ struct Page: Codable, Equatable {
         set { inboxCount = max(0,newValue) }
     }
     var automaticViews:Bool?, syncStoryPeople:Bool?
+    var storyProjection:Int?, activityProjection:Int?
     var stories = [Story]()
     var activitySet:[Story]?
     var showActivitySet:Bool?
@@ -87,6 +88,7 @@ struct Page: Codable, Equatable {
             displayed.stories = set
             displayed.automaticViews = activityInterpolation ?? false
             displayed.syncStoryPeople = activitySync
+            displayed.storyProjection = activityProjection
             return displayed
         }
         set {
@@ -94,10 +96,12 @@ struct Page: Codable, Equatable {
                 activitySet = newValue.stories
                 activityInterpolation = newValue.automaticViews
                 activitySync = newValue.syncStoryPeople
+                activityProjection = newValue.storyProjection
             } else {
                 stories = newValue.stories
                 automaticViews = newValue.automaticViews
                 syncStoryPeople = newValue.syncStoryPeople
+                storyProjection = newValue.storyProjection
             }
         }
     }
@@ -388,6 +392,7 @@ extension Page {
         }
     }
     mutating func distributeViews() {
+        if storyProjection != nil { refreshProjectedStories(); return }
         let active = visibleIndices
         guard active.count >= 3, let start = active.first, let end = active.last else { return }
         let values = Self.viewSeries(first:stories[start].views,last:stories[end].views,count:active.count)
@@ -398,6 +403,11 @@ extension Page {
     mutating func setStoryViews(_ value:Int,at index:Int) {
         guard stories.indices.contains(index) else { return }
         let active = visibleIndices
+        if storyProjection != nil,stories[index].archived != true {
+            if index == active.first { projectStories(from:value) }
+            else { stories[index].applyEstimate(StoryEstimate(views:value)) }
+            return
+        }
         let linked = autoViews && active.count >= 3 && stories[index].archived != true
         assignViews(max(0,value),at:index,linked:linked)
         if linked && (index == active.first || index == active.last) { distributeViews() }

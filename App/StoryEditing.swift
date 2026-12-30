@@ -5,11 +5,12 @@ struct StoryList:View {
     @Binding var p:Page
     @State private var target:Story?
     var body:some View {
-        if p.visibleIndices.count >= 3 {
+        if !p.visibleIndices.isEmpty { ProjectionControls(page:$p) }
+        if p.storyProjection == nil && p.visibleIndices.count >= 3 {
             SequenceControls(page:$p)
         }
         Section {
-            Button { let item = Story(); p.stories.append(item); target = item } label: {
+            Button { let item = Story(); p.appendStory(item); target = item } label: {
                 Label("Novo Story",systemImage:"plus.circle.fill")
             }
             ForEach(p.stories) { story in
@@ -27,10 +28,15 @@ struct StoryList:View {
                 }
                 .swipeActions {
                     Button(story.archived == true ? "Exibir" : "Arquivar") {
-                        if let i = p.stories.firstIndex(where:{ $0.id == story.id }) { p.stories[i].archived = story.archived != true }
+                        if let i = p.stories.firstIndex(where:{ $0.id == story.id }) { p.setArchived(story.archived != true,at:i) }
                     }.tint(.indigo)
                 }
-            }.onMove { p.stories.move(fromOffsets:$0,toOffset:$1) }
+            }.onMove {
+                var copy = p
+                copy.stories.move(fromOffsets:$0,toOffset:$1)
+                copy.refreshProjectedStories()
+                p = copy
+            }
         } header: { Text("Stories") } footer: { Text(p.usesActivitySet ? "A referência abre direto na lista de pessoas. Toque em um Story para editar ou deslize para arquivar." : "Abra a foto do perfil e deslize para cima para ver a atividade. Deslize uma linha para arquivar ou exibir um Story.") }
         .sheet(item:$target) { item in
             if let i = p.stories.firstIndex(where:{ $0.id == item.id }) {
@@ -78,7 +84,13 @@ struct StoryForm:View {
     }
     @ViewBuilder var sequenceOptions:some View {
         let active = page.visibleIndices
-        if active.count >= 3 && story.archived != true {
+        if page.storyProjection != nil && story.archived != true {
+            if active.first == index {
+                Text("Alterar este valor recalcula todos os Stories ativos.").font(.caption)
+            } else {
+                Text("Este ajuste recalcula só as métricas deste Story até o próximo cálculo da sequência.").font(.caption)
+            }
+        } else if active.count >= 3 && story.archived != true {
             Toggle("Calcular intermediários",isOn:$page.autoViews)
             if page.autoViews {
                 if index == active.first || index == active.last {
@@ -97,6 +109,7 @@ struct StoryForm:View {
     var body:some View {
         NavigationStack {
             Form {
+                if story.archived != true { ProjectionControls(page:$page) }
                 Section("Conteúdo") {
                     ImageField(key:$story.image)
                     MovieField(story:$story)
@@ -126,7 +139,7 @@ struct StoryForm:View {
                     if !story.hasInsights { Text("Os Insights aparecem quando você preencher as métricas. A lista de pessoas continua disponível.").font(.caption) }
                     else if story.reach > story.views { Text("Há mais pessoas que visualizações. Confira os valores.").font(.caption).foregroundStyle(.orange) }
                 } header: { Text("Visão geral") } footer: {
-                    Text("Os totais são independentes. A lista é completada com perfis fictícios até a quantidade de pessoas informada.")
+                    Text("Você pode ajustar cada métrica. A lista é completada com perfis fictícios até a quantidade de pessoas informada.")
                 }
                 Section("Público") {
                     LabeledContent("Seguidores",value:percent(story.share))
